@@ -40,8 +40,10 @@ Streaks and the leaderboard also need Upstash Redis and `NEYNAR_API_KEY`. Withou
 | --- | --- |
 | `jsprojs/webapp` | The live site: chat, bias of the day, mini app |
 | `pylibs/zoo` | The original depth-first Socratic workflows (dfs_v1, dfs_v2) and prompts |
-| `pyprojs`, `pylibs/chat`, `jsprojs/mvp`, `jsprojs/farcaster`, `magictool` | Earlier 2024 versions, kept for reference |
+| `pylibs/chat` | The 2024 chat framework that `pylibs/zoo` uses |
 | `docs` | Guides |
+
+The earlier 2024 projects (`pyprojs`, `jsprojs/mvp`, `jsprojs/farcaster`, `magictool`) were removed. To see them, check out commit `11fed10` on `main`.
 
 ## Where it's heading
 

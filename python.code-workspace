@@ -5,12 +5,6 @@
 		},
 		{
 			"path": "pylibs/zoo"
-		},
-		{
-			"path": "pyprojs/chatserver"
-		},
-		{
-			"path": "pyprojs/telegram"
 		}
 	],
 	"settings": {
