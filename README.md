@@ -43,7 +43,7 @@ Streaks and the leaderboard also need Upstash Redis and `NEYNAR_API_KEY`. Withou
 | `pylibs/chat` | The 2024 chat framework that `pylibs/zoo` uses |
 | `docs` | Guides |
 
-The earlier 2024 projects (`pyprojs`, `jsprojs/mvp`, `jsprojs/farcaster`, `magictool`) were removed. To see them, check out commit `0726de6`.
+The earlier 2024 projects (`pyprojs`, `jsprojs/mvp`, `jsprojs/farcaster`, `magictool`) were removed. To see them, check out commit `11fed10` on `main`.
 
 ## Where it's heading
 
