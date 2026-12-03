@@ -7,8 +7,6 @@ Here is a list of Python packages we have:
 
 - ``pylibs/chat``, our chatting framework.
 - ``pylibs/zoo``, our conversation models.
-- ``pyprojs/chatserver``, our chat server microservice.
-- ``pyprojs/telegram``, our telegram bot.
 - ``pydocs``, our centralized docs.
 
 
