@@ -13,8 +13,8 @@ describe('bias data', () => {
     expect(new Set(originals.map((b) => b.name)).size).toBe(originals.length);
   });
 
-  it('covers every day through 2026-11-30 without repeating', () => {
-    const lastDay = dayNumber(new Date(Date.UTC(2026, 10, 30)));
+  it('covers every day through 2027-03-08 without repeating', () => {
+    const lastDay = dayNumber(new Date(Date.UTC(2027, 2, 8)));
     expect(BIASES.length).toBeGreaterThan(lastDay);
   });
 
