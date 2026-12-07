@@ -60,6 +60,7 @@ export interface AccuracyEntry {
   fid: number;
   /** Fraction correct, 0–1. */
   accuracy: number;
+  spotted: number;
   plays: number;
 }
 
@@ -88,7 +89,7 @@ export async function topAccuracy(redis: Redis, minPlays: number, limit: number)
   return fids
     .map((fid, i) => ({ fid, player: players[i] }))
     .filter((e): e is { fid: number; player: PlayerState } => Boolean(e.player?.optIn && (e.player.plays ?? 0) >= minPlays))
-    .map(({ fid, player }) => ({ fid, accuracy: player.plays > 0 ? player.spotted / player.plays : 0, plays: player.plays }))
+    .map(({ fid, player }) => ({ fid, accuracy: player.plays > 0 ? player.spotted / player.plays : 0, spotted: player.spotted, plays: player.plays }))
     .sort((a, b) => b.accuracy - a.accuracy || b.plays - a.plays)
     .slice(0, limit);
 }

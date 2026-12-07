@@ -28,6 +28,7 @@ interface AccuracyEntry {
   username: string;
   pfpUrl: string | null;
   accuracy: number;
+  spotted: number;
   plays: number;
 }
 
@@ -179,7 +180,7 @@ export default function Leaderboard({ locale, inMiniApp, player, playedToday, on
                   <span className="w-7 h-7 rounded-full bg-gray-200" />
                 )}
                 <span className="flex-1 truncate">@{entry.username}</span>
-                <span className="text-sm text-gray-500">{Math.round(entry.accuracy * 100)}%</span>
+                <span className="text-sm text-gray-500">{entry.spotted}/{entry.plays}</span>
               </li>
             ))}
           </ol>
