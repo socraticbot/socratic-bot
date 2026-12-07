@@ -213,7 +213,7 @@ Adding the app in Farcaster is not the same as asking for a daily nudge, so remi
 - A **"Remind me daily"** toggle sits above the language picker, shown only inside the Mini App when storage is available. It starts off.
 - Turning it on first calls `sdk.actions.addMiniApp()` if the host has no notification details for us yet. If the user declines, nothing is saved. If they add the app but leave notifications off, we save the opt-in and tell them to turn notifications on.
 - The opt-in is a Redis hash, `reminders`: FID to the language to remind in. Reopening the app in another language updates it. Turning the toggle off deletes the entry.
-- A Vercel Cron job (`vercel.json`, 15:00 UTC) calls `/api/cron/reminders`, which sends **only to opted-in FIDs who haven't played today**, grouped by language and in batches of 100. It never calls Neynar with an empty `targetFids`, since that would send to everyone who enabled notifications.
+- A Vercel Cron job (`vercel.json`, 03:00 UTC, which is 08:00 in Kazakhstan) calls `/api/cron/reminders`, which sends **only to opted-in FIDs who haven't played today**, grouped by language and in batches of 100. It never calls Neynar with an empty `targetFids`, since that would send to everyone who enabled notifications.
 - The route requires `CRON_SECRET` (Vercel sends it as `Authorization: Bearer <secret>`) and returns 503 without it, Redis or `NEYNAR_API_KEY`.
 - Each reminder's `uuid` is a UUIDv5 of its target URL, so a retried run doesn't double-send.
 
