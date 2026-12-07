@@ -23,19 +23,37 @@ interface BoardEntry {
   streak: number;
 }
 
+interface AccuracyEntry {
+  fid: number;
+  username: string;
+  pfpUrl: string | null;
+  accuracy: number;
+  plays: number;
+}
+
 
 /** Your streak, the opt-in toggle, and the top live streaks. Copy celebrates showing up. */
 export default function Leaderboard({ locale, inMiniApp, player, playedToday, onPlayerChange, onPlay }: LeaderboardProps) {
   const days = (n: number) => dayCount(locale, n);
   const [board, setBoard] = useState<BoardEntry[] | null>(null);
+  const [accuracyBoard, setAccuracyBoard] = useState<AccuracyEntry[] | null>(null);
+  const [accuracyMinPlays, setAccuracyMinPlays] = useState(5);
   const [unavailable, setUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const loadBoard = useCallback(async () => {
     try {
-      const res = await fetch('/api/leaderboard', { cache: 'no-store' });
-      if (!res.ok) return setUnavailable(true);
-      setBoard((await res.json()).entries);
+      const [streakRes, accuracyRes] = await Promise.all([
+        fetch('/api/leaderboard', { cache: 'no-store' }),
+        fetch('/api/leaderboard/accuracy', { cache: 'no-store' }),
+      ]);
+      if (!streakRes.ok) return setUnavailable(true);
+      setBoard((await streakRes.json()).entries);
+      if (accuracyRes.ok) {
+        const data = await accuracyRes.json();
+        setAccuracyBoard(data.entries);
+        setAccuracyMinPlays(data.minPlays);
+      }
     } catch {
       setUnavailable(true);
     }
@@ -126,6 +144,42 @@ export default function Leaderboard({ locale, inMiniApp, player, playedToday, on
                 )}
                 <span className="flex-1 truncate">@{entry.username}</span>
                 <span className="text-sm text-gray-500">{days(entry.streak)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="space-y-3" aria-label={t(locale, 'mostAccurate')}>
+        <div>
+          <h2 className="text-sm uppercase tracking-widest text-gray-400">{t(locale, 'mostAccurate')}</h2>
+          <p className="text-xs text-gray-400 mt-0.5">{t(locale, 'minPlaysNote', { n: accuracyMinPlays })}</p>
+        </div>
+        {unavailable ? (
+          <p className="text-sm text-gray-500">{t(locale, 'boardUnavailable')}</p>
+        ) : accuracyBoard === null ? (
+          <p className="text-sm text-gray-400">{t(locale, 'loading')}</p>
+        ) : accuracyBoard.length === 0 ? (
+          <p className="text-sm text-gray-500">{t(locale, 'accuracyBoardEmpty')}</p>
+        ) : (
+          <ol className="space-y-2">
+            {accuracyBoard.map((entry, i) => (
+              <li key={entry.fid} className="flex items-center gap-3 text-gray-700">
+                <span className="w-5 text-right text-sm text-gray-400">{i + 1}</span>
+                {entry.pfpUrl ? (
+                  <Image
+                    src={entry.pfpUrl}
+                    alt=""
+                    width={28}
+                    height={28}
+                    unoptimized
+                    className="w-7 h-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="w-7 h-7 rounded-full bg-gray-200" />
+                )}
+                <span className="flex-1 truncate">@{entry.username}</span>
+                <span className="text-sm text-gray-500">{Math.round(entry.accuracy * 100)}%</span>
               </li>
             ))}
           </ol>

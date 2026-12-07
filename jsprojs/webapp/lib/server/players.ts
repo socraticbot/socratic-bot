@@ -56,6 +56,13 @@ export interface BoardEntry {
   streak: number;
 }
 
+export interface AccuracyEntry {
+  fid: number;
+  /** Fraction correct, 0–1. */
+  accuracy: number;
+  plays: number;
+}
+
 /** Opted-in players with live streaks, longest first. */
 export async function topStreaks(redis: Redis, today: number, limit: number): Promise<BoardEntry[]> {
   // Scores can be stale for players who stopped; read extra and filter.
@@ -68,4 +75,20 @@ export async function topStreaks(redis: Redis, today: number, limit: number): Pr
     .map(({ fid, player }) => ({ fid, streak: liveStreak(player, today) }))
     .filter((e) => e.streak > 0)
     .sort((a, b) => b.streak - a.streak);
+}
+
+/**
+ * Opted-in players ranked by accuracy (spotted / plays), highest first.
+ * Only players with at least `minPlays` plays are included.
+ */
+export async function topAccuracy(redis: Redis, minPlays: number, limit: number): Promise<AccuracyEntry[]> {
+  const fids = (await redis.zrange<string[]>(BOARD_KEY, 0, -1)).map(Number);
+  if (fids.length === 0) return [];
+  const players = await redis.mget<(PlayerState | null)[]>(...fids.map(playerKey));
+  return fids
+    .map((fid, i) => ({ fid, player: players[i] }))
+    .filter((e): e is { fid: number; player: PlayerState } => Boolean(e.player?.optIn && (e.player.plays ?? 0) >= minPlays))
+    .map(({ fid, player }) => ({ fid, accuracy: player.plays > 0 ? player.spotted / player.plays : 0, plays: player.plays }))
+    .sort((a, b) => b.accuracy - a.accuracy || b.plays - a.plays)
+    .slice(0, limit);
 }
