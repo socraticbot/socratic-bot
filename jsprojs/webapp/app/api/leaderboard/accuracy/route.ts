@@ -16,7 +16,7 @@ export async function GET() {
   const entries = candidates
     .filter((c) => profiles.has(c.fid))
     .slice(0, BOARD_SIZE)
-    .map((c) => ({ ...profiles.get(c.fid)!, accuracy: c.accuracy, plays: c.plays }));
+    .map((c) => ({ ...profiles.get(c.fid)!, accuracy: c.accuracy, spotted: c.spotted, plays: c.plays }));
 
   return json({ entries, minPlays: MIN_PLAYS }, 200, { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' });
 }
