@@ -94,20 +94,25 @@ export default function FarcasterApp({ bias, locale, dayNumber, isToday }: Farca
     return res.ok;
   };
 
-  /** Opt-in only: turning reminders on asks the host for notification permission first. */
+  /**
+   * Opt-in only. Ticking the box is the opt-in, so it is always saved; the host's
+   * answer only decides the hint. Neynar delivers only to users whose notifications
+   * are on, so saving an opt-in without them sends nothing until they turn them on.
+   */
   const toggleReminders = async () => {
     const enable = !reminders;
     setSavingReminders(true);
     setReminderNotice(null);
     try {
+      let notice: UiKey | null = null;
       if (enable) {
-        const status = await enableNotifications();
-        if (status === 'declined') return setReminderNotice('remindersDeclined');
-        if (status === 'error') return setReminderNotice('remindersError');
-        if (status === 'off') setReminderNotice('notificationsOff');
+        const status = await enableNotifications().catch(() => 'error' as const);
+        if (status === 'declined') notice = 'remindersDeclined';
+        else if (status !== 'on') notice = 'notificationsOff';
       }
       if (await saveReminders(enable)) {
         setReminders(enable);
+        setReminderNotice(notice);
       } else {
         setReminderNotice('remindersError');
       }
