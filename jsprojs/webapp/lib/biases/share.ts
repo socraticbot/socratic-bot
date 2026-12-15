@@ -1,6 +1,7 @@
 import { Locale } from '@/lib/i18n/locales';
 import { t } from '@/lib/i18n/ui';
 import { SITE_URL } from '@/lib/miniapp';
+import { splashPath } from '@/lib/seasonal';
 
 /** Soft-launch home for the daily card and the Farcaster Mini App. */
 export const BIAS_URL = `${SITE_URL}/farcaster`;
@@ -32,7 +33,7 @@ export function miniAppEmbed(day: number, locale: Locale = 'en') {
         type: 'launch_miniapp',
         name: 'Socratic Bot',
         url: biasUrlForDay(day, locale),
-        splashImageUrl: `${SITE_URL}/splash-200.png`,
+        splashImageUrl: `${SITE_URL}${splashPath()}`,
         splashBackgroundColor: '#FDFBF9',
       },
     },

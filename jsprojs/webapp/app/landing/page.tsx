@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { logoSrc } from '@/lib/seasonal';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function LandingPage() {
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <Image
-            src="/socraticlogo.png"
+            src={logoSrc()}
             alt="Socratic Bot Logo"
             width={200}
             height={200}

@@ -7,11 +7,11 @@
   "miniapp": {
     "version": "1",
     "name": "Socratic.bot",
-    "iconUrl": "https://www.socratic.bot/icon-1024.png",
+    "iconUrl": "https://www.socratic.bot/icon-1024-santa.png",
     "homeUrl": "https://www.socratic.bot/farcaster",
     "imageUrl": "https://www.socratic.bot/preview-3x2.png",
     "buttonTitle": "Spot today's bias",
-    "splashImageUrl": "https://www.socratic.bot/splash-200.png",
+    "splashImageUrl": "https://www.socratic.bot/splash-200-santa.png",
     "splashBackgroundColor": "#FDFBF9",
     "webhookUrl": "https://api.neynar.com/f/app/5de14fb6-ea50-410b-94a7-468c69847a36/event",
     "subtitle": "Spot today's cognitive bias",

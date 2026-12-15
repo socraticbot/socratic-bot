@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { logoSrc } from '@/lib/seasonal';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -19,7 +20,7 @@ export default function Navbar() {
           {/* Logo/Home Link */}
           <Link href="/landing" className="flex items-center gap-1.5 sm:gap-2 hover:opacity-80 transition-opacity flex-shrink-0 min-w-0">
             <Image
-              src="/socraticlogo.png"
+              src={logoSrc()}
               alt="Socratic Bot"
               width={32}
               height={32}

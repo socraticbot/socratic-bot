@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import { logoSrc } from '@/lib/seasonal';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import ModelSelector from '../components/ModelSelector';
@@ -176,7 +177,7 @@ function Chat() {
           {/* Logo */}
           <div className="flex justify-center">
             <Image
-              src="/socraticlogo.png"
+              src={logoSrc()}
               alt="Socratic Bot Logo"
               width={120}
               height={120}
