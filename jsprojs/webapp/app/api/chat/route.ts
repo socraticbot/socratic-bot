@@ -1,11 +1,12 @@
 import { generateText } from 'ai';
 import { NextRequest } from 'next/server';
 import { getBiasBySlug } from '@/lib/biases/data';
-import { AVAILABLE_MODELS, getDefaultModel, getModelById } from '@/lib/models';
+import { getDefaultModel, getModelById } from '@/lib/models';
 import { buildSystemPrompt } from '@/lib/tutor/prompt';
 import { parseChatRequest } from '@/lib/tutor/request';
 import { CRISIS_REPLIES, crisisLocale } from '@/lib/tutor/safety';
 import { allowChat } from '@/lib/server/ratelimit';
+import { anyRouteConfigured, candidateModels, languageModel } from '@/lib/server/llm';
 
 const MAX_OUTPUT_TOKENS = 600;
 
@@ -17,8 +18,8 @@ function jsonError(error: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!process.env.AI_GATEWAY_API_KEY) {
-    return jsonError('AI_GATEWAY_API_KEY is not configured', 500);
+  if (!anyRouteConfigured()) {
+    return jsonError('No model API key is configured (GROQ_API_KEY, OPENROUTER_API_KEY or AI_GATEWAY_API_KEY)', 500);
   }
   if (!request.headers.get('content-type')?.includes('application/json')) {
     return jsonError('Expected application/json', 415);
@@ -52,10 +53,10 @@ export async function POST(request: NextRequest) {
     return Response.json({ reply: CRISIS_REPLIES[crisis], model: model.id, safety: 'crisis' });
   }
 
-  // Try the chosen model first, then the other allowlisted models. A model can
-  // fail or return no text (for example, a content filter or an upstream
-  // change); the user should still get a reply.
-  const candidates = [model, ...AVAILABLE_MODELS.filter((m) => m.id !== model.id)];
+  // Try the chosen model first, then the other allowlisted models whose API key
+  // is set. A model can fail or return no text (for example, a free-tier limit,
+  // a content filter or an upstream change); the user should still get a reply.
+  const candidates = candidateModels(model);
   const system = buildSystemPrompt(bias, locale);
   let lastCode = 'empty';
 
@@ -64,11 +65,20 @@ export async function POST(request: NextRequest) {
       // Non-streaming on purpose: replies are short, and a complete reply can be
       // checked before it is sent (see notes 08, revision 3).
       const { text, finishReason } = await generateText({
-        model: candidate.id,
+        model: languageModel(candidate),
         system,
         messages,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         temperature: 0.7,
+        // No SDK retries: a free-tier limit (429) will not clear in seconds, and the
+        // loop already moves on to the next model.
+        maxRetries: 0,
+        // gpt-oss thinks before it answers. Keep that short and out of the reply,
+        // so it does not use up MAX_OUTPUT_TOKENS. Each provider reads only its own key.
+        providerOptions: {
+          groq: { reasoningEffort: 'low', reasoningFormat: 'hidden' },
+          openrouter: { reasoning: { effort: 'low', exclude: true } },
+        },
       });
       const reply = text.trim();
       if (reply) {

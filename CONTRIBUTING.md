@@ -13,7 +13,7 @@ Thanks for helping build open source critical thinking tools.
 ```
 cd jsprojs/webapp
 npm install
-echo "AI_GATEWAY_API_KEY=<your key>" > .env.local
+echo "GROQ_API_KEY=<your free Groq key>" > .env.local
 npm run dev
 ```
 
