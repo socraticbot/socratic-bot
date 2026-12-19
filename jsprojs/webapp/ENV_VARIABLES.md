@@ -4,12 +4,18 @@ This document lists all environment variables required for the Socratic Bot weba
 
 ## Required Environment Variables
 
-### Vercel AI Gateway
+### Model APIs (set at least one)
 ```bash
+GROQ_API_KEY=your_groq_api_key
+OPENROUTER_API_KEY=your_openrouter_api_key
+OPENROUTER_MODEL=openai/gpt-oss-120b:free   # optional
 AI_GATEWAY_API_KEY=your_vercel_ai_gateway_api_key
 ```
-API key for Vercel AI Gateway. Get this from your Vercel dashboard. Must start with `vck_`.
-The SDK automatically routes through the gateway when using string model format like `"mistral/mistral-large-latest"`.
+The tutor tries the chosen model first, then the others in the order of `lib/models.ts`. It skips a model whose API key is not set.
+
+- `GROQ_API_KEY`: Groq free plan. Serves the default model, `openai/gpt-oss-120b`. Get a key at console.groq.com.
+- `OPENROUTER_API_KEY`: OpenRouter `:free` models, the first fallback. Each request sets `data_collection: "deny"`, so OpenRouter uses only providers that do not store or train on prompts. `OPENROUTER_MODEL` picks the model.
+- `AI_GATEWAY_API_KEY`: Vercel AI Gateway, the last fallback. Must start with `vck_`. The free tier is $5 of credit every 30 days, so it runs out quickly on its own.
 
 ### Chat Password Protection
 ```bash

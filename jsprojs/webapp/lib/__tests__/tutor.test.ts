@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { BIASES } from '@/lib/biases/data';
 import { AVAILABLE_MODELS, getDefaultModel, getModelById } from '@/lib/models';
 import { buildSystemPrompt, openingLine } from '@/lib/tutor/prompt';
-import { MAX_MESSAGES, MAX_MESSAGE_CHARS, parseChatRequest } from '@/lib/tutor/request';
+import {
+  MAX_INCOMING_MESSAGES,
+  MAX_MESSAGES,
+  MAX_MESSAGE_CHARS,
+  MAX_TOTAL_CHARS,
+  parseChatRequest,
+} from '@/lib/tutor/request';
 import { CRISIS_REPLY, isCrisisMessage } from '@/lib/tutor/safety';
 
 const user = (content: string) => ({ role: 'user' as const, content });
@@ -18,8 +24,19 @@ describe('parseChatRequest', () => {
     expect(parseChatRequest({ messages: [] }).ok).toBe(false);
   });
 
-  it('rejects too many messages', () => {
-    const messages = Array.from({ length: MAX_MESSAGES + 1 }, (_, i) => (i % 2 ? assistant('q') : user('a')));
+  it('keeps a long conversation going by dropping the oldest messages', () => {
+    // 15 user turns: more than MAX_MESSAGES, which used to be rejected after turn 10.
+    const messages = Array.from({ length: 29 }, (_, i) => (i % 2 ? assistant(`q${i}`) : user(`a${i}`)));
+    const result = parseChatRequest({ messages });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.messages.length).toBeLessThanOrEqual(MAX_MESSAGES);
+    expect(result.data.messages[0].role).toBe('user');
+    expect(result.data.messages.at(-1)).toEqual(user('a28'));
+  });
+
+  it('rejects absurdly many messages', () => {
+    const messages = Array.from({ length: MAX_INCOMING_MESSAGES + 1 }, (_, i) => (i % 2 ? assistant('q') : user('a')));
     expect(parseChatRequest({ messages }).ok).toBe(false);
   });
 
@@ -27,11 +44,17 @@ describe('parseChatRequest', () => {
     expect(parseChatRequest({ messages: [user('x'.repeat(MAX_MESSAGE_CHARS + 1))] }).ok).toBe(false);
   });
 
-  it('rejects an oversized conversation', () => {
+  it('trims an oversized conversation to fit, starting with a user message', () => {
     const big = 'x'.repeat(MAX_MESSAGE_CHARS);
     const messages = [user(big), assistant(big), user(big), assistant(big), user(big), assistant(big)];
     messages.push(user('end'));
-    expect(parseChatRequest({ messages }).ok).toBe(false);
+    const result = parseChatRequest({ messages });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const total = result.data.messages.reduce((sum, m) => sum + m.content.length, 0);
+    expect(total).toBeLessThanOrEqual(MAX_TOTAL_CHARS);
+    expect(result.data.messages[0].role).toBe('user');
+    expect(result.data.messages.at(-1)).toEqual(user('end'));
   });
 
   it('requires the last message to come from the user', () => {
