@@ -30,7 +30,7 @@ export default function Navbar() {
           </Link>
 
           {/* Navigation Links */}
-          <div className="flex items-center gap-2 sm:gap-4 md:gap-6 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0 overflow-x-auto">
             <Link
               href="/about"
               className={`text-xs sm:text-sm whitespace-nowrap ${
@@ -54,6 +54,14 @@ export default function Navbar() {
               } transition-colors`}
             >
               Bias of the Day
+            </Link>
+            <Link
+              href="/play"
+              className={`text-xs sm:text-sm whitespace-nowrap ${
+                pathname === '/play' ? 'text-black font-medium' : 'text-gray-600 hover:text-black'
+              } transition-colors`}
+            >
+              Play
             </Link>
             <Link
               href="/chat"
