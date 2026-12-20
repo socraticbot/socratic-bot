@@ -61,7 +61,7 @@ export default function Navbar() {
                 pathname === '/play' ? 'text-black font-medium' : 'text-gray-600 hover:text-black'
               } transition-colors`}
             >
-              Play<sup className="ml-0.5 text-[9px] sm:text-[10px] text-gray-500">beta</sup>
+              Play
             </Link>
             <Link
               href="/chat"
