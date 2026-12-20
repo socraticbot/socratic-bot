@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Think clearly zoom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0d0d0d;--gut:max(5vw,16px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-snap-type:y mandatory}
+body{margin:0;background:var(--night);color:#fff;font:600 16px/1.4 Archivo,"Arial Black",system-ui,sans-serif;overflow-x:clip}
+.snap{height:100vh;scroll-snap-align:start;scroll-snap-stop:always}
+#stage{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.L{position:absolute;left:0;top:0;width:100vw;height:100vh;transform-origin:0 0;display:none}
+.c{position:absolute;border-radius:50%;overflow:hidden;color:var(--ink);background:var(--pat),var(--bg)}
+.v{position:absolute;width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 92px) var(--gut) var(--bot)}
+.lab{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);left:var(--gut);right:var(--gut);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.lab span{background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab a{color:var(--ink);text-decoration:none;border:2px solid var(--ink);padding:0 12px;border-radius:999px;min-height:34px;display:inline-flex;align-items:center;white-space:nowrap;pointer-events:auto}
+.m{font-weight:800;line-height:1.02;letter-spacing:-.02em;margin:0;max-width:15em;text-wrap:balance}
+.s1{font-size:clamp(42px,11.5vw,104px)}.s2{font-size:clamp(34px,8.6vw,78px)}.s3{font-size:clamp(29px,7vw,60px)}
+mark{background:linear-gradient(var(--mk),var(--mk)) 0 88%/0 100% no-repeat;color:inherit;padding:0 .08em;border-radius:.08em;transition:background-size .5s cubic-bezier(.2,.8,.2,1),color .2s .25s}
+.on mark{background-size:100% 100%;color:var(--mki)}
+.x{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,560px)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.L button{font:800 18px/1 Archivo,sans-serif;min-height:52px;padding:0 22px;border-radius:999px;border:3px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:transform .15s}
+.on button,.on input,.on a{pointer-events:auto}
+.L button:active{transform:scale(.94)}
+.L button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.L button:focus-visible,.lab a:focus-visible,input:focus-visible{outline:3px solid var(--mk);outline-offset:3px}
+.fb{font-size:clamp(18px,4.4vw,24px);line-height:1.2;max-width:24em;min-height:1.2em;margin:0}
+.big{font-size:clamp(64px,18vw,140px);font-weight:800;line-height:.9;margin:0}
+input[type=range]{width:100%;height:48px;accent-color:var(--ink)}
+.cnt{display:flex;gap:clamp(16px,6vw,56px);justify-content:center;margin-top:18px}
+.cnt div{display:flex;flex-direction:column;align-items:center}
+.cnt b{font-size:clamp(48px,13vw,110px);line-height:.9}
+.cnt i{font-style:normal;font-size:15px}
+.dot{position:absolute;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;pointer-events:auto}
+.ring{position:absolute;border-radius:50%;border:3px solid var(--ink);opacity:.55;pointer-events:none}
+.on .ring{animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(1.7);opacity:0}}
+.hint{position:absolute;left:0;right:0;font-size:15px;pointer-events:none}
+.L:not(.on) .hint{display:none}
+.on .hint{animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#sb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:var(--gut);z-index:5;font:800 14px/1 Archivo,sans-serif;color:#fff;padding:0 14px;min-height:38px;border-radius:999px;border:0;background:rgba(0,0,0,.55);cursor:pointer}
+#hud{position:fixed;left:var(--gut);right:var(--gut);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;display:flex;align-items:center;gap:10px;font-size:13px;pointer-events:none}
+#bar{flex:1;height:6px;border-radius:6px;background:rgba(0,0,0,.55);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#fff}
+#hud span{background:rgba(0,0,0,.6);padding:6px 10px;border-radius:999px;white-space:nowrap}
+#fx{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+#fx i{position:absolute;width:12px;height:12px;border-radius:3px;animation:pop .7s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes pop{to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.4);opacity:0}}
+#srcs{position:fixed;inset:0;z-index:9;background:var(--night);color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) var(--gut) 40px;font-weight:600}
+#srcs h2{font-size:40px;margin:8px 0}
+#srcs ol{max-width:44em;padding-left:1.3em}
+#srcs li{margin:0 0 10px}
+#srcs a{color:#ffe14a}
+#srcs button{font:800 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+@media (prefers-reduced-motion:reduce){mark{transition:none}.on .ring,.on .hint,#fx i{animation:none}}
+</style>
+</head>
+<body>
+<button id="sb" type="button">Sources</button>
+<div id="stage"></div>
+<div id="fx"></div>
+<div id="hud"><span id="where">1</span><div id="bar"><i></i></div><span id="score">Recall 0/0</span></div>
+<div id="srcs" hidden><button id="sx" type="button">Close</button><h2>Sources</h2><p>Each link opens in a new tab.</p><ol id="sl"></ol></div>
+<main id="snaps"></main>
+
+<script>
+{
+const PAT={
+ rays:'repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.13) 0 5deg,transparent 5deg 10deg)',
+ dots:'radial-gradient(rgba(0,0,0,.13) 22%,transparent 23%) 0 0/34px 34px',
+ stripes:'repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 18px,transparent 18px 36px)',
+ check:'conic-gradient(rgba(0,0,0,.07) 25%,transparent 0 50%,rgba(0,0,0,.07) 0 75%,transparent 0) 0 0/64px 64px',
+ grid:'linear-gradient(rgba(255,255,255,.09) 2px,transparent 2px) 0 0/44px 44px,linear-gradient(90deg,rgba(255,255,255,.09) 2px,transparent 2px) 0 0/44px 44px',
+ rings:'repeating-radial-gradient(circle at 50% 50%,rgba(0,0,0,.08) 0 22px,transparent 22px 44px)'
+};
+/* bg, ink, marker, marker ink, pattern */
+const W={
+ blue:['#1f3dff','#ffffff','#ffe14a','#0d0d0d','rays'],
+ lemon:['#ffe14a','#0d0d0d','#ff3b1f','#ffffff','dots'],
+ red:['#ff3b1f','#ffffff','#0d0d0d','#ffe14a','stripes'],
+ mint:['#00d68f','#0d0d0d','#ffffff','#0d0d0d','check'],
+ pink:['#ff5fa8','#0d0d0d','#1f3dff','#ffffff','rings'],
+ orange:['#ff8a00','#0d0d0d','#ffffff','#0d0d0d','rays'],
+ black:['#0d0d0d','#ffe14a','#ffe14a','#0d0d0d','grid'],
+ white:['#ffffff','#0d0d0d','#00d68f','#0d0d0d','check']
+};
+const S={kah:['Kahneman, Thinking, Fast and Slow (2011)','https://en.wikipedia.org/wiki/Thinking,_Fast_and_Slow','Kahneman'],
+ itr:['Illusory truth effect','https://en.wikipedia.org/wiki/Illusory_truth_effect','Illusory truth'],
+ cows:['Snopes: cows kill more people than sharks (CDC, BLS, ISAF figures)','https://www.snopes.com/fact-check/cows-kill-more-people-than-sharks/','Snopes'],
+ avail:['Availability heuristic','https://en.wikipedia.org/wiki/Availability_heuristic','Availability'],
+ conf:['Confirmation bias','https://en.wikipedia.org/wiki/Confirmation_bias','Confirmation bias'],
+ anch:['Anchoring effect','https://en.wikipedia.org/wiki/Anchoring_effect','Anchoring'],
+ sunk:['Sunk cost','https://en.wikipedia.org/wiki/Sunk_cost','Sunk cost'],
+ halo:['Halo effect','https://en.wikipedia.org/wiki/Halo_effect','Halo effect'],
+ hind:['Hindsight bias','https://en.wikipedia.org/wiki/Hindsight_bias','Hindsight bias'],
+ soc:['Social proof','https://en.wikipedia.org/wiki/Social_proof','Social proof'],
+ gt:['Groupthink','https://en.wikipedia.org/wiki/Groupthink','Groupthink'],
+ mim:['Mimetic theory (Girard)','https://en.wikipedia.org/wiki/Mimetic_theory','Girard'],
+ cal:['Calibrated probability assessment','https://en.wikipedia.org/wiki/Calibrated_probability_assessment','Calibration'],
+ steel:['Straw man and steelmanning','https://en.wikipedia.org/wiki/Straw_man#Steelmanning','Steelmanning'],
+ pre:['Klein, Performing a Project Premortem, HBR (2007)','https://hbr.org/2007/09/performing-a-project-premortem','Klein, HBR'],
+ bayes:['Bayesian inference','https://en.wikipedia.org/wiki/Bayesian_inference','Bayes'],
+ scout:['Galef, The Scout Mindset (2021)','https://en.wikipedia.org/wiki/The_Scout_Mindset','Galef'],
+ outl:['Bensinger, Outline of Galef\'s Scout Mindset, LessWrong','https://www.lesswrong.com/posts/yFJ7vCjefBxnTchmG/outline-of-galef-s-scout-mindset','LessWrong'],
+ itt:['Ideological Turing test','https://en.wikipedia.org/wiki/Ideological_Turing_test','ITT'],
+ rawls:['Rawls, the original position and the veil of ignorance','https://en.wikipedia.org/wiki/Original_position','Rawls'],
+ sq:['Status quo bias','https://en.wikipedia.org/wiki/Status_quo_bias','Status quo bias'],
+ riedl:['Anna Riedl, cognitive scientist (World Economic Forum profile)','https://www.weforum.org/people/anna-riedl','Riedl'],
+ deck:['Veronica, How to Think Clearly (original deck)','https://veritatem.vercel.app','The deck']
+};
+const F=[
+ {w:'blue',l:'How to think clearly',m:'Your brain is fooling you *right now*. Swipe to catch it.',hint:1,s:'deck'},
+ {w:'lemon',l:'Two systems',m:'There are two of you. One is *fast and sure*. One is *slow and lazy*.',s:'kah'},
+ {w:'red',l:'Try it',m:'Quick. What is *17 × 24*?',x:{t:'rev',o:['Got it','Ugh, no'],r:'408. That "ugh" was your slow mind waking up.'},s:'kah'},
+ {w:'mint',l:'Press secretary',m:'Your gut answers first. Your reasoning shows up later to *defend it*.',s:'kah'},
+ {w:'black',l:'Ask yourself',m:'Did I *work that out*, or did it *arrive whole*?',s:'kah'},
+ {w:'pink',l:'Illusory truth',m:'Hear it often enough and it *feels true*. Repetition is not evidence.',s:'itr'},
+ {w:'orange',l:'Gut check',m:'Which kills more people each year: *sharks or cows*?',x:{t:'pick',o:['Sharks','Cows'],r:['Your gut said sharks. Swipe for the twist.','Bold. Swipe to see if you were right.']},s:'cows'},
+ {w:'blue',l:'The twist',m:'*Cows.*',x:{t:'cnt',c:[['about 20','cows, US only, per year'],['5 to 10','sharks, whole world, per year']]},s:'cows'},
+ {w:'lemon',l:'Availability',m:'Sharks felt right because *vivid beats common*.',s:'avail'},
+ {w:'red',l:'Confirmation bias',m:'We hunt for evidence we *already agree with*.',s:'conf'},
+ {w:'black',l:'Ask yourself',m:'What would *change your mind* about your strongest opinion?',s:'conf'},
+ {w:'mint',l:'Anchoring',m:'The first number you hear *pulls every guess* after it. Even a random one.',s:'anch'},
+ {w:'pink',l:'Sunk cost',m:'*The past should not vote.* Spent money is gone either way.',s:'sunk'},
+ {w:'black',l:'Ask yourself',m:'What would you *quit today* if you had not already started?',s:'sunk'},
+ {w:'orange',l:'Halo effect',m:'One great trait makes us trust *everything* a person says.',s:'halo'},
+ {w:'blue',l:'Hindsight bias',m:'After it happens, you will swear you *saw it coming*.',s:'hind'},
+ {w:'white',l:'Recall',m:'"The past should not vote." *Which bias?*',x:{t:'quiz',o:['Anchoring','Sunk cost','Halo'],a:1},s:'sunk'},
+ {w:'lemon',l:'Social proof',m:'If everyone believes it, you *lean toward it*. Whatever the evidence.',s:'soc'},
+ {w:'red',l:'Groupthink',m:'In a close group, *silence reads as agreement*.',s:'gt'},
+ {w:'mint',l:'Mimetic desire',m:'We learn what to want by *watching others want it*.',s:'mim'},
+ {w:'black',l:'Ask yourself',m:'Do you want it, or do you want it *because they do*?',s:'mim'},
+ {w:'pink',l:'Method 1',m:'Do not say "I believe it." Say *"I am 70% sure."*',s:'cal'},
+ {w:'blue',l:'Your turn',m:'This community will exist in 10 years. *How sure are you?*',x:{t:'slide'},s:'cal'},
+ {w:'orange',l:'Put money on it',m:'You said you are sure. Would you *bet $100*?',x:{t:'pick',o:['Easily','Maybe not'],r:['Make it $10,000. Still easy? That is real confidence.','Then you were less sure than you said. The bet tells the truth.']},s:'scout'},
+ {w:'lemon',l:'Calibration',m:'Most people\'s *"90% sure"* comes true far less often than 90%.',s:'cal'},
+ {w:'red',l:'Steelman',m:'Before you attack a view, build its *strongest version*. Then beat that.',s:'steel'},
+ {w:'mint',l:'Pre-mortem',m:'Imagine it *already failed*. Now explain why.',s:'pre'},
+ {w:'pink',l:'Update by degrees',m:'Strong evidence moves you a lot. Weak evidence, *a little*.',s:'bayes'},
+ {w:'white',l:'Recall',m:'Imagining your project already failed is a *what?*',x:{t:'quiz',o:['Steelman','Pre-mortem','Anchor'],a:1},s:'pre'},
+ {w:'blue',l:'The scout mindset',m:'A soldier *defends* a belief. A scout *maps* the truth.',s:'scout'},
+ {w:'orange',l:'Be honest',m:'In your last argument, were you the *soldier or the scout*?',x:{t:'pick',o:['Soldier','Scout'],r:['Noticing it is the first scout move.','Then what did you change your mind about?']},s:'outl'},
+ {w:'black',l:'The big one',m:'When did you last *prove yourself wrong*?',x:{t:'pick',o:['This week','This month','This year','Can\'t remember'],r:['Rare. What did you find?','Good. Make it a habit.','Pick one belief to test this week.','The most useful answer to notice.']},s:'scout'},
+ {w:'lemon',l:'Press secretary vs board',m:'Saying "I am sure" is cheap. *Would you bet on it?*',s:'scout'},
+ {w:'red',l:'Conformity test',m:'If no one I respected held this view, *would I still?*',s:'scout'},
+ {w:'mint',l:'Selective skeptic',m:'If this evidence backed *the other side*, would I buy it?',s:'scout'},
+ {w:'pink',l:'Double standard',m:'Am I judging them by a standard *I would never use on a friend?*',s:'scout'},
+ {w:'orange',l:'Lean into confusion',m:'Notice what *does not fit*. Write it down. Do not explain it away.',s:'scout'},
+ {w:'blue',l:'Identity',m:'Could you argue the other side so well *its believers think you are one*?',s:'itt'},
+ {w:'white',l:'Recall',m:'"Would I believe this if no one around me did?" *Which test?*',x:{t:'quiz',o:['Conformity','Hindsight','Anchoring'],a:0},s:'scout'},
+ {w:'lemon',l:'For builders',m:'Write the rules *before you know who you will be* in them.',s:'rawls'},
+ {w:'red',l:'Civic pre-mortem',m:'Five years on, it failed. *Who saw it coming and was not heard?*',s:'pre'},
+ {w:'mint',l:'Reverse test',m:'If you were not already here, *would you choose to come?*',s:'sq'},
+ {w:'pink',l:'Cognitive sovereignty',m:'Borrowed minds *agree fast and are wrong slowly*.',s:'riedl'},
+ {w:'orange',l:'Information diet',m:'Your feed is training you. *Including this one.*',s:'riedl'},
+ {w:'black',l:'Ask yourself',m:'*Why is this in front of you* right now?',s:'riedl'},
+ {w:'blue',l:'Done',m:'You just thought for *0:00*. Close this and test one belief today.',end:1,s:'deck'}
+];
+const N=F.length,stage=document.getElementById('stage'),snaps=document.getElementById('snaps'),fx=document.getElementById('fx');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hl=s=>esc(s).replace(/\*([^*]+)\*/g,'<mark>$1</mark>');
+const sz=m=>{const n=m.replace(/\*/g,'').length;return n<=46?'s1':n<=80?'s2':'s3'};
+function inter(f,i){const x=f.x;if(!x)return'';
+ const btns=(a)=>`<div class="row">${x.o.map((o,j)=>`<button data-a="${a}" data-i="${i}" data-j="${j}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>`;
+ if(x.t=='rev'||x.t=='pick'||x.t=='quiz')return`<div class="x">${btns(x.t)}<p class="fb" id="o${i}"></p></div>`;
+ if(x.t=='slide')return`<div class="x"><p class="big" id="o${i}">50%</p><input type="range" min="1" max="99" value="50" id="r${i}" data-a="slide" data-i="${i}" aria-label="How sure are you"><p class="fb" id="f${i}">Drag it. Commit to a number.</p></div>`;
+ if(x.t=='cnt')return`<div class="cnt">${x.c.map(c=>`<div><b>${esc(c[0])}</b><i>${esc(c[1])}</i></div>`).join('')}</div>`;
+ if(f.end)return'';return'';}
+function layer(f,i){const c=W[f.w],s=S[f.s];
+ const end=f.end?`<div class="x"><div class="row"><button data-a="again">Again</button></div></div>`:'';
+ return`<div class="L" id="L${i}"><div class="c" style="--bg:${c[0]};--ink:${c[1]};--mk:${c[2]};--mki:${c[3]};--pat:${PAT[c[4]]}"><div class="v"><div class="lab"><span>${esc(f.l)}</span>${s?`<a href="${s[1]}" target="_blank" rel="noopener" aria-label="Source: ${esc(s[0])}">${esc(s[2])} ↗</a>`:''}</div><p class="m ${sz(f.m)}" id="m${i}">${hl(f.m)}</p>${inter(f,i)}${end}${f.end?`<div class="x"><a class="lab-a" href="/chat" target="_top" style="color:var(--ink);font-size:18px;pointer-events:auto">Think it through with Socratic Bot ↗</a></div>`:''}${f.hint?'<p class="hint">Swipe up, or tap the dot</p>':''}<span class="ring"></span>${i<N-1?'<button class="dot" data-a="next" aria-label="Next"></button>':''}</div></div></div>`;}
+stage.innerHTML=F.map(layer).join('');
+snaps.innerHTML=F.map(()=>'<div class="snap"></div>').join('');
+const Ls=[...stage.children],bar=document.querySelector('#bar i'),where=document.getElementById('where'),score=document.getElementById('score');
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let Wd,Ht,Cx,Cy,cx,cy,r,D,Z;
+function size(){Wd=innerWidth;Ht=innerHeight;Cx=Wd/2;Cy=Ht/2;D=Math.hypot(Wd,Ht)+4;r=Math.max(26,Math.min(54,Math.min(Wd,Ht)*.075));Z=D/(2*r);cx=Cx;cy=Ht-Math.max(70,Ht*.1)-r-(Ht<600?0:20);
+ const bot=(Ht-cy)+r+28;
+ for(const L of Ls){const c=L.firstChild,v=c.firstChild;c.style.cssText+=`;width:${D}px;height:${D}px;left:${Cx-D/2}px;top:${Cy-D/2}px`;v.style.left=(D/2-Cx)+'px';v.style.top=(D/2-Cy)+'px';v.style.paddingBottom=bot+'px';
+  for(const e of v.querySelectorAll('.dot,.ring')){e.style.width=e.style.height=2*r+'px';e.style.left=cx-r+'px';e.style.top=cy-r+'px'}
+  const h=v.querySelector('.hint');if(h)h.style.top=(cy-r-34)+'px';}}
+let last=-1,start=Date.now(),right=0,tried=0;
+function frame(){
+ const h=snaps.firstChild.offsetHeight||Ht;let t=scrollY/h;if(Math.abs(t-Math.round(t))<.004)t=Math.round(t);
+ t=Math.max(0,Math.min(N-1,t));let a=Math.floor(t),u=t-a;if(a==N-1){u=0}
+ const act=Math.round(t),still=Math.abs(t-act)<.03;
+ for(let k=0;k<N;k++)if(k<a||k>a+3){Ls[k].style.display='none';Ls[k].classList.remove('on')}
+ if(calm.matches){for(let j=0;j<2&&a+j<N;j++){const L=Ls[a+j],o=j==0?1-u:u;L.style.display=o>0.01?'block':'none';L.style.transform='none';L.style.opacity=o;L.style.zIndex=j?2:1}}
+ else{const s=Math.pow(Z,u),g=(s-1)/(Z-1);let px=cx+(Cx-cx)*g,py=cy+(Cy-cy)*g,sg=s,Ax=px-s*cx,Ay=py-s*cy;
+  for(let j=0;j<4&&a+j<N;j++){const L=Ls[a+j];if(j>0){const n=sg/Z;Ax=Ax+sg*cx-n*Cx;Ay=Ay+sg*cy-n*Cy;sg=n}
+   if(sg*D<3){L.style.display='none';continue}
+   L.style.display='block';L.style.opacity=1;L.style.zIndex=j+1;L.style.transform=`translate(${Ax}px,${Ay}px) scale(${sg})`}}
+ for(let k=Math.max(0,a);k<=Math.min(N-1,a+3);k++){const on=k==act&&still;Ls[k].style.pointerEvents='none';Ls[k].inert=!on;Ls[k].setAttribute('aria-hidden',on?'false':'true');
+  if(on&&!Ls[k].classList.contains('on'))Ls[k].classList.add('on');if(!on)Ls[k].classList.remove('on')}
+ bar.style.width=(t/(N-1)*100)+'%';
+ if(still&&act!=last){last=act;where.textContent=`${act+1} / ${N}`;
+  if(F[act].end){const sec=Math.round((Date.now()-start)/1000),mk=Ls[act].querySelector('mark');mk.textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`}}}
+let q=0;const tick=()=>{if(!q){q=1;requestAnimationFrame(()=>{q=0;frame()})}};
+addEventListener('scroll',tick,{passive:true});
+addEventListener('resize',()=>{size();tick()});
+size();frame();
+const go=n=>scrollTo({top:n*snaps.firstChild.offsetHeight,behavior:calm.matches?'auto':'smooth'});
+const COL=['#ffe14a','#ff3b1f','#1f3dff','#00d68f','#ff5fa8','#ffffff'];
+function burst(el){if(calm.matches)return;const b=el.getBoundingClientRect();for(let k=0;k<14;k++){const p=document.createElement('i'),an=Math.random()*6.28,d=60+Math.random()*90;
+ p.style.cssText=`left:${b.left+b.width/2}px;top:${b.top+b.height/2}px;background:${COL[k%6]};--dx:${Math.cos(an)*d}px;--dy:${Math.sin(an)*d-40}px`;fx.appendChild(p);setTimeout(()=>p.remove(),750)}}
+stage.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,x=F[i]&&F[i].x;
+ if(a=='next')go(last+1);
+ if(a=='again'){start=Date.now();right=tried=0;score.textContent='Recall 0/0';go(0)}
+ if(a=='rev'||a=='pick'||a=='quiz'){const j=+b.dataset.j,o=document.getElementById('o'+i);
+  b.parentNode.querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z==b));
+  if(a=='rev')o.textContent=x.r;
+  if(a=='pick')o.textContent=x.r[j];
+  if(a=='quiz'){if(!b.parentNode.dataset.done){b.parentNode.dataset.done=1;tried++;if(j==x.a)right++;score.textContent=`Recall ${right}/${tried}`}
+   o.textContent=j==x.a?'Yes. That one is yours now.':`Not quite. It is ${x.o[x.a]}.`}
+  burst(b)}});
+stage.addEventListener('input',e=>{const r=e.target;if(r.dataset.a!='slide')return;const i=r.dataset.i,v=+r.value;
+ document.getElementById('o'+i).textContent=v+'%';
+ document.getElementById('f'+i).textContent=v<15?'Almost sure it is gone. What do you know?':v<40?'Leaning no. What would move you up?':v<=60?'A coin flip. Honest, or avoiding a call?':v<86?'Leaning yes. Would you bet on it?':'Very sure. What would prove you wrong?'});
+const sl=document.getElementById('sl'),sp=document.getElementById('srcs');
+sl.innerHTML=Object.values(S).map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('');
+document.getElementById('sb').onclick=()=>{sp.hidden=false;document.getElementById('sx').focus()};
+document.getElementById('sx').onclick=()=>{sp.hidden=true};
+addEventListener('keydown',e=>{if(e.key=='Escape')sp.hidden=true});
+}
+</script>
+
+</body>
+</html>
