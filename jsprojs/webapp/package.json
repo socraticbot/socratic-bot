@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ai-sdk/groq": "^3.0.86",
+    "@ai-sdk/xai": "^3.0.156",
     "@farcaster/miniapp-sdk": "^0.3.0",
     "@farcaster/quick-auth": "^0.1.0",
     "@neynar/nodejs-sdk": "^3.177.0",

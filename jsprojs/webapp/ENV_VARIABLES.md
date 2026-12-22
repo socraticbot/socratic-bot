@@ -17,6 +17,26 @@ The tutor tries the chosen model first, then the others in the order of `lib/mod
 - `OPENROUTER_API_KEY`: OpenRouter `:free` models, the first fallback. Each request sets `data_collection: "deny"`, so OpenRouter uses only providers that do not store or train on prompts. `OPENROUTER_MODEL` picks the model.
 - `AI_GATEWAY_API_KEY`: Vercel AI Gateway, the last fallback. Must start with `vck_`. The free tier is $5 of credit every 30 days, so it runs out quickly on its own.
 
+### Slack bot (optional)
+```bash
+# Hosted "Add to Slack". Each workspace then pastes its own Grok API key.
+SLACK_CLIENT_ID=your_slack_client_id
+SLACK_CLIENT_SECRET=your_slack_client_secret
+SLACK_SIGNING_SECRET=your_signing_secret
+SLACK_KEY_SECRET=a_long_random_string
+NEXT_PUBLIC_APP_URL=https://www.socratic.bot
+
+# Or run one workspace yourself:
+# SLACK_BOT_TOKEN=xoxb-your-bot-token
+# SLACK_SIGNING_SECRET=your_signing_secret
+# XAI_API_KEY=your_grok_api_key
+# SLACK_ALLOWED_USER_IDS=U111,U222
+# SLACK_ALLOWED_CHANNEL_IDS=C111
+# SLACK_GROK_MODEL=grok-4.7
+# XAI_BASE_URL=https://api.grok.com/v1
+```
+Slack replies use the workspace's own API key. The public chat and Farcaster mini app do not. Setup steps are in [`docs/slack-bot.md`](../../docs/slack-bot.md).
+
 ### Chat Password Protection
 ```bash
 CHAT_PASSWORD=your_secure_password_here
