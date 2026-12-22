@@ -96,6 +96,7 @@ describe('models', () => {
 
   it('does not accept ids outside the allowlist', () => {
     expect(getModelById('anthropic/claude-opus-4.5')).toBeUndefined();
+    expect(getModelById('grok-4.7')).toBeUndefined();
   });
 });
 
