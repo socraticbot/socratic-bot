@@ -29,11 +29,24 @@ export default function SlackSetupPage() {
   };
 
   return (
-    <main className="min-h-screen px-4 py-10">
+    <main className="min-h-screen bg-[#FDFBF9] px-4 py-10">
       <form onSubmit={onSubmit} className="max-w-xl mx-auto space-y-4">
         <h1 className="text-3xl font-serif text-black">Add your API key</h1>
         <p className="text-gray-700 leading-relaxed">
-          Paste a Grok API key for this Slack workspace. The key stays on the server, encrypted, and is used only for this workspace.
+          Paste a Grok API key for this Slack workspace. The key stays on the server, encrypted, and is
+          used only for this workspace. Mentions and DMs then get one Socratic question at a time.
+        </p>
+        <p className="text-sm text-gray-600 leading-relaxed">
+          More detail:{' '}
+          <a
+            href="https://github.com/socraticbot/socratic-bot/blob/main/docs/slack-bot.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-black underline hover:text-gray-700"
+          >
+            Slack bot guide
+          </a>
+          .
         </p>
         <label className="block space-y-2">
           <span className="text-sm text-gray-600">Grok API key</span>
