@@ -36,7 +36,9 @@ export default async function SlackPage({
             Hosted install is off on this deployment. You can still run the bot yourself with your own Slack app and API key.
           </p>
         )}
-        <p className="text-sm text-gray-600">Self-host steps are in docs/slack-bot.md in the repository.</p>
+        <p className="text-sm text-gray-600">
+          The smallest setup is the tutor API: send your own key to <code>/api/tutor</code>. Steps are in docs/tutor-api.md.
+        </p>
       </div>
     </main>
   );

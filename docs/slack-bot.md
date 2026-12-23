@@ -1,6 +1,8 @@
 # Slack bot
 
-Anyone can add Socratic Bot to a Slack workspace. Mention `@Socratic Bot` and it answers in the thread with one Socratic question. Direct messages work too.
+The smallest setup is the [tutor API](tutor-api.md). A Slack app, or any other client, can call it with its own Grok API key. That path needs no extra deployment secrets.
+
+Anyone can also add Socratic Bot to a Slack workspace. Mention `@Socratic Bot` and it answers in the thread with one Socratic question. Direct messages work too.
 
 Each workspace uses its own Grok API key. The public web chat and the Farcaster mini app stay on the free open models in `lib/models.ts`.
 

@@ -19,6 +19,7 @@ Socratic Bot is a free, open-source critical-thinking tutor. Its goal is to help
 ## Guides
 
 - [Building a Farcaster Mini App](docs/farcaster-mini-app-guide.md): how socratic.bot/farcaster works, the manifest and signing, Quick Auth, Neynar notifications, streaks and a leaderboard, and the gotchas we hit.
+- [Tutor API](docs/tutor-api.md): `POST /api/tutor` with your own Grok API key. The site does not store that key.
 - [Slack bot](docs/slack-bot.md): add Socratic Bot to a Slack workspace. Each workspace uses its own API key. The public site stays on the free open models.
 
 ## Run it locally
