@@ -2,7 +2,7 @@
 
 **Try the daily bias mini app on Farcaster: [socratic.bot/farcaster](https://www.socratic.bot/farcaster)**
 
-One cognitive bias a day. Spot it in a real-life scenario, then talk it through with a Socratic tutor that asks instead of telling. Keep a streak and, if you like, join the leaderboard. Available in English, 中文, Deutsch and Español.
+One cognitive bias a day. Spot it in a real-life scenario, then talk it through with a Socratic tutor that asks questions to help you think. Keep a streak and, if you like, join the leaderboard. Available in English, 中文, Deutsch and Español.
 
 Share the link in a cast and it opens as a mini app inside Farcaster. It also works in any browser.
 
@@ -12,6 +12,8 @@ Socratic Bot is a free, open-source critical-thinking tutor. Its goal is to help
 
 - **Socratic chat** ([socratic.bot/chat](https://www.socratic.bot/chat)): one question at a time, naming the reasoning move it uses, never giving a verdict on contested values.
 - **Bias of the day**: a spot-the-bias card with instant feedback and a "Try this" thinking tool. Every 7th day reviews an earlier bias.
+- **Play** ([socratic.bot/play](https://www.socratic.bot/play)): a swipe-to-zoom feed of short lessons on thinking clearly.
+- **Slack** ([socratic.bot/slack](https://www.socratic.bot/slack)): mention the bot in a channel or DM; each workspace uses its own Grok API key.
 - **Private by default**: only models whose providers don't train on prompts, no conversation text stored or logged, and a crisis check that runs before any model call.
 
 <img width="972" height="727" alt="Socratic Bot chat" src="https://github.com/user-attachments/assets/ae256080-0d65-4d6b-aa4c-a59b248a0cd8" />
@@ -20,7 +22,7 @@ Socratic Bot is a free, open-source critical-thinking tutor. Its goal is to help
 
 - [Building a Farcaster Mini App](docs/farcaster-mini-app-guide.md): how socratic.bot/farcaster works, the manifest and signing, Quick Auth, Neynar notifications, streaks and a leaderboard, and the gotchas we hit.
 - [Tutor API](docs/tutor-api.md): `POST /api/tutor` with your own Grok API key. The site does not store that key.
-- [Slack bot](docs/slack-bot.md): add Socratic Bot to a Slack workspace. Each workspace uses its own API key. The public site stays on the free open models.
+- [Slack bot](docs/slack-bot.md): Add to Slack or self-host, plus the Event Subscriptions gotchas (Socket Mode off, `www` request URL, Messages Tab).
 
 ## Run it locally
 
@@ -34,13 +36,13 @@ npm run dev     # http://localhost:3000/farcaster
 npm test        # unit tests
 ```
 
-Streaks and the leaderboard also need Upstash Redis and `NEYNAR_API_KEY`. Without them, those features switch themselves off.
+Streaks and the leaderboard also need Upstash Redis and `NEYNAR_API_KEY`. Without them, those features switch themselves off. Full env list: [`jsprojs/webapp/ENV_VARIABLES.md`](jsprojs/webapp/ENV_VARIABLES.md).
 
 ## Repository
 
 | Path | What it is |
 | --- | --- |
-| `jsprojs/webapp` | The live site: chat, bias of the day, mini app |
+| `jsprojs/webapp` | The live site: chat, bias of the day, Play, Slack, tutor API |
 | `pylibs/zoo` | The original depth-first Socratic workflows (dfs_v1, dfs_v2) and prompts |
 | `pylibs/chat` | The 2024 chat framework that `pylibs/zoo` uses |
 | `docs` | Guides |

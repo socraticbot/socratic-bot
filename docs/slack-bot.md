@@ -24,13 +24,29 @@ The hosted install needs these deployment variables:
 
 Hosted installs also need Upstash Redis, so each workspace's encrypted key survives across requests.
 
+## Slack app settings (gotchas)
+
+These matter whether you use the hosted app or run your own. Miss one and events or DMs look broken even when the deployment is fine.
+
+1. **Socket Mode must be OFF.**  
+   If Socket Mode is on, Slack will not deliver HTTP Event Subscriptions to your Request URL.
+
+2. **Event Subscriptions Request URL must use `www`.**  
+   Use `https://www.socratic.bot/api/slack/events`. The apex host (`https://socratic.bot/...`) responds with a `307` redirect, and Slack does not follow that for Event Subscriptions.
+
+3. **App Home → Messages Tab must be enabled**, with users allowed to send messages.  
+   Without that, opening a DM with the bot can show a blank screen even when `message.im` is subscribed. After you change scopes, events, or App Home settings, **reinstall the app** to the workspace so the install picks them up.
+
+The checked-in manifest ([`slack-app-manifest.json`](slack-app-manifest.json)) already sets Socket Mode off and the `www` request URL. The Messages Tab is an App Home setting in the Slack UI; turn it on there after you create or update the app.
+
 ## Run it yourself
 
-1. Open [Slack API apps](https://api.slack.com/apps) and create an app from [`slack-app-manifest.json`](slack-app-manifest.json). Change the request URL and redirect URL if you are not using socratic.bot.
-2. Install the app to your workspace.
-3. Set `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and `XAI_API_KEY` on your deployment. The API key is yours.
-4. Optional: `SLACK_ALLOWED_USER_IDS` and `SLACK_ALLOWED_CHANNEL_IDS` limit who can call the bot, and where. Leave them empty to answer anyone in the workspace.
-5. Invite `@Socratic Bot` to a channel and mention it.
+1. Open [Slack API apps](https://api.slack.com/apps) and create an app from [`slack-app-manifest.json`](slack-app-manifest.json). If you are not using socratic.bot, change the request URL and OAuth redirect URL. Pick a host that does not redirect.
+2. Confirm the three settings above (Socket Mode off, non-redirecting Request URL, Messages Tab on). Reinstall after any scope or event change.
+3. Install the app to your workspace.
+4. Set `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and `XAI_API_KEY` on your deployment. The API key is yours.
+5. Optional: `SLACK_ALLOWED_USER_IDS` and `SLACK_ALLOWED_CHANNEL_IDS` limit who can call the bot, and where. Leave them empty to answer anyone in the workspace.
+6. Invite `@Socratic Bot` to a channel and mention it.
 
 `GET /api/slack/events` reports whether Slack is configured. It never returns a secret.
 
@@ -41,4 +57,4 @@ cd jsprojs/webapp
 npm run dev
 ```
 
-Slack needs a public HTTPS URL. Point the Slack event URL at a tunnel while you test, then switch it back.
+Slack needs a public HTTPS URL. Point the Slack event URL at a tunnel while you test, then switch it back to the `www` production URL.
