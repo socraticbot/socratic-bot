@@ -24,3 +24,5 @@ Send the recent conversation as `messages`, with `user` and `assistant` turns. T
 ## Slack
 
 A Slack app can call this endpoint with the workspace's own key. The Slack bot token stays in that Slack app. The Grok key stays with the person or workspace that owns it.
+
+For the hosted bot on this site (Add to Slack, mentions, and DMs), see [slack-bot.md](slack-bot.md).
