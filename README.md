@@ -2,7 +2,7 @@
 
 **Try the daily bias mini app on Farcaster: [socratic.bot/farcaster](https://www.socratic.bot/farcaster)**
 
-One cognitive bias a day. Spot it in a real-life scenario, then talk it through with a Socratic tutor that asks instead of telling. Keep a streak and, if you like, join the leaderboard. Available in English, 中文, Deutsch and Español.
+One cognitive bias a day. Spot it in a real-life scenario, then talk it through with a Socratic tutor that asks questions to help you think. Keep a streak and, if you like, join the leaderboard. Available in English, 中文, Deutsch and Español.
 
 Share the link in a cast and it opens as a mini app inside Farcaster. It also works in any browser.
 

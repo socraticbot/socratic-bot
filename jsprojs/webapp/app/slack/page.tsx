@@ -11,7 +11,7 @@ const TUTOR_API_DOCS =
 export const metadata = {
   title: 'Slack | Socratic.bot',
   description:
-    'Use Socratic Bot in Slack: mention it in a channel or DM it. Each workspace uses its own Grok API key.',
+    'Use Socratic Bot in Slack: mention @Socratic Bot in a channel or DM it. Each workspace uses its own Grok API key.',
 };
 
 function DocLink({ href, children }: { href: string; children: ReactNode }) {
@@ -41,15 +41,15 @@ export default async function SlackPage({
         <header className="space-y-4">
           <h1 className="text-3xl font-serif text-black">Socratic Bot for Slack</h1>
           <p className="text-gray-700 leading-relaxed">
-            Mention <code className="text-sm">@Socratic Bot</code> in a channel, or message it
-            directly, and it asks one focused Socratic question at a time — not a lecture.
+            Mention <code className="text-sm">@Socratic Bot</code> in a channel, or DM it, and you
+            get one focused Socratic question at a time.
           </p>
           <p className="text-gray-700 leading-relaxed">
             Each Slack workspace brings its own Grok API key. The public chat on{' '}
             <a href="https://www.socratic.bot/chat" className="text-black underline hover:text-gray-700">
               socratic.bot
             </a>{' '}
-            stays free on open models and does not use that key.
+            stays free on open models.
           </p>
         </header>
 
@@ -68,47 +68,48 @@ export default async function SlackPage({
               Add to Slack
             </a>
             <p className="text-sm text-gray-600 leading-relaxed">
-              After Slack asks for approval, you will paste that workspace&apos;s own Grok API key.
-              Then invite the bot to a channel and mention it.
+              After Slack asks for approval, paste that workspace&apos;s own Grok API key. Then invite
+              the bot to a channel and mention it.
             </p>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Setup details:{' '}
-              <DocLink href={SLACK_BOT_DOCS}>Slack bot guide</DocLink>
-              {' · '}
-              <DocLink href={TUTOR_API_DOCS}>Tutor API</DocLink>
+              Guides:{' '}
+              <DocLink href={SLACK_BOT_DOCS}>Slack bot setup guide</DocLink>
               {' · '}
               <DocLink href={SLACK_MANIFEST}>Slack app manifest</DocLink>
+              {' · '}
+              <DocLink href={TUTOR_API_DOCS}>Tutor API guide</DocLink>
             </p>
           </section>
         ) : (
           <section className="space-y-8">
             <div className="space-y-3">
-              <h2 className="text-xl font-serif text-black">Option 1: Run it for your workspace</h2>
+              <h2 className="text-xl font-serif text-black">Run it for your workspace</h2>
               <p className="text-gray-700 leading-relaxed">
-                Create a Slack app from our ready-to-import{' '}
+                Create a Slack app from the ready-to-import{' '}
                 <DocLink href={SLACK_MANIFEST}>Slack app manifest</DocLink>, install it to your
-                workspace, and set <code className="text-sm">SLACK_BOT_TOKEN</code>,{' '}
+                workspace, and set these three env vars on your deployment:{' '}
+                <code className="text-sm">SLACK_BOT_TOKEN</code>,{' '}
                 <code className="text-sm">SLACK_SIGNING_SECRET</code>, and{' '}
-                <code className="text-sm">XAI_API_KEY</code> on your deployment.
+                <code className="text-sm">XAI_API_KEY</code>.
               </p>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Full steps, including Event Subscriptions gotchas:{' '}
+                Step-by-step setup (including Event Subscriptions):{' '}
                 <DocLink href={SLACK_BOT_DOCS}>Slack bot setup guide</DocLink>.
               </p>
             </div>
 
             <div className="space-y-3">
               <h2 className="text-xl font-serif text-black">
-                Option 2: Use the Tutor API (<code className="text-base">POST /api/tutor</code>)
+                Use the Tutor API (<code className="text-base">POST /api/tutor</code>)
               </h2>
               <p className="text-gray-700 leading-relaxed">
-                Call <code className="text-sm">POST /api/tutor</code> from your own Slack app or
-                script and send your Grok API key as{' '}
-                <code className="text-sm">Authorization: Bearer …</code>. The site does not store
-                that key.
+                From your own Slack app or script, call{' '}
+                <code className="text-sm">POST /api/tutor</code> and send your Grok API key as{' '}
+                <code className="text-sm">Authorization: Bearer …</code>. The site does not store that
+                key.
               </p>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Examples and request shape:{' '}
+                Request shape and examples:{' '}
                 <DocLink href={TUTOR_API_DOCS}>Tutor API guide</DocLink>.
               </p>
             </div>

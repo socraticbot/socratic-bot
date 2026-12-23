@@ -41,7 +41,7 @@ The checked-in manifest ([`slack-app-manifest.json`](slack-app-manifest.json)) a
 
 ## Run it yourself
 
-1. Open [Slack API apps](https://api.slack.com/apps) and create an app from [`slack-app-manifest.json`](slack-app-manifest.json). If you are not using socratic.bot, change the request URL and OAuth redirect URL — still use a host that does not redirect.
+1. Open [Slack API apps](https://api.slack.com/apps) and create an app from [`slack-app-manifest.json`](slack-app-manifest.json). If you are not using socratic.bot, change the request URL and OAuth redirect URL. Pick a host that does not redirect.
 2. Confirm the three settings above (Socket Mode off, non-redirecting Request URL, Messages Tab on). Reinstall after any scope or event change.
 3. Install the app to your workspace.
 4. Set `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and `XAI_API_KEY` on your deployment. The API key is yours.
