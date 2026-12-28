@@ -49,5 +49,9 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Catch broken routes / pages that unit tests miss. No secrets required.
+      - name: Production build
+        run: npm run build
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high

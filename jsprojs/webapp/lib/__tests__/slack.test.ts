@@ -14,7 +14,8 @@ import {
   userAllowed,
   verifySlackSignature,
 } from '@/lib/server/slack';
-import { handleSlackEvent } from '@/lib/server/slack-tutor';
+import { handleSlackEvent, type SlackIncomingEvent } from '@/lib/server/slack-tutor';
+import { CRISIS_REPLIES } from '@/lib/tutor/safety';
 
 const SECRET = 'slack-signing-secret';
 
@@ -321,5 +322,143 @@ describe('handleSlackEvent', () => {
     expect(posted).toHaveLength(1);
     expect(posted[0]).toContain('findahelpline.com');
     expect(posted[0]).not.toContain('?');
+  });
+
+  describe('edge cases', () => {
+    let seq = 0;
+    const send = (event: Partial<SlackIncomingEvent> = {}, handle = handleSlackEvent) =>
+      handle({
+        type: 'event_callback',
+        event_id: `EvEdge${++seq}`,
+        event: {
+          type: 'message',
+          channel_type: 'im',
+          user: 'UADA',
+          text: 'three five-star reviews, so it is the best restaurant',
+          ts: '9.9',
+          channel: 'DADA',
+          ...event,
+        },
+      });
+
+    function stubSlack(grok: () => Response = () => new Response('{}', { status: 500 })) {
+      const posted: string[] = [];
+      const grokCalls: string[] = [];
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        const href = String(url);
+        if (href.includes('api.grok.com')) {
+          grokCalls.push(href);
+          return grok();
+        }
+        if (href.endsWith('/auth.test')) return Response.json({ ok: true, user_id: 'UBOT' });
+        if (href.endsWith('/conversations.replies')) return Response.json({ ok: true, messages: [] });
+        if (href.endsWith('/chat.postMessage')) {
+          posted.push(new URLSearchParams(String(init?.body ?? '')).get('text') ?? '');
+          return Response.json({ ok: true });
+        }
+        return Response.json({ ok: false, error: 'unexpected' }, { status: 500 });
+      });
+      return { posted, grokCalls };
+    }
+
+    const grokReply = (text: string) =>
+      Response.json({
+        id: 'resp_1',
+        object: 'response',
+        created_at: 0,
+        model: 'grok-4.7',
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            id: 'msg_1',
+            role: 'assistant',
+            status: 'completed',
+            content: [{ type: 'output_text', text }],
+          },
+        ],
+        usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+      });
+
+    it.each([
+      ['en', 'nobody would miss me'],
+      ['de', 'Niemand würde mich vermissen'],
+      ['es', 'Nadie me extrañaría'],
+      ['zh', '没有人会想念我'],
+    ] as const)('sends the %s crisis reply without calling Grok', async (locale, text) => {
+      slackEnv();
+      const { posted, grokCalls } = stubSlack();
+      await send({ text });
+      expect(posted).toEqual([CRISIS_REPLIES[locale]]);
+      expect(grokCalls).toHaveLength(0);
+    });
+
+    it('posts a fallback when the model call fails', async () => {
+      slackEnv();
+      const { posted, grokCalls } = stubSlack(() => Response.json({ error: { message: 'down' } }, { status: 500 }));
+      await send();
+      expect(grokCalls).toHaveLength(1);
+      expect(posted).toEqual(['The tutor could not respond. Please try again.']);
+    });
+
+    it('posts a fallback when the model returns an empty reply', async () => {
+      slackEnv();
+      const { posted, grokCalls } = stubSlack(() => grokReply('   '));
+      await send();
+      expect(grokCalls).toHaveLength(1);
+      expect(posted).toEqual(['The tutor could not respond. Please try again.']);
+    });
+
+    it('says the bot is not configured when the API key is missing', async () => {
+      slackEnv();
+      vi.stubEnv('XAI_API_KEY', '');
+      const { posted, grokCalls } = stubSlack();
+      await send();
+      expect(posted).toEqual(['Socratic Bot is not configured yet.']);
+      expect(grokCalls).toHaveLength(0);
+    });
+
+    it.each([
+      ['a bot message', { bot_id: 'BOTHER' }],
+      ['an edited message', { subtype: 'message_changed' }],
+      ['a channel join', { subtype: 'channel_join' }],
+      ['a plain channel message', { channel_type: 'channel' }],
+    ] as const)('ignores %s', async (_label, event) => {
+      slackEnv();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      await send(event);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('rate-limits a busy user without calling Grok', async () => {
+      slackEnv();
+      const limited: string[] = [];
+      vi.resetModules();
+      vi.doMock('@/lib/server/redis', () => ({ getRedis: () => ({ set: async () => 'OK' }) }));
+      vi.doMock('@upstash/ratelimit', () => ({
+        Ratelimit: class {
+          static slidingWindow() {
+            return {};
+          }
+          async limit(key: string) {
+            limited.push(key);
+            return { success: false };
+          }
+        },
+      }));
+      try {
+        const { handleSlackEvent: limitedHandle } = await import('@/lib/server/slack-tutor');
+        const { posted, grokCalls } = stubSlack(() => grokReply('Why?'));
+        await send({}, limitedHandle);
+        expect(limited).toEqual(['local:UADA']);
+        expect(posted).toEqual(['Too many messages for now. Please take a break and try again in a few minutes.']);
+        expect(grokCalls).toHaveLength(0);
+      } finally {
+        vi.doUnmock('@/lib/server/redis');
+        vi.doUnmock('@upstash/ratelimit');
+        vi.resetModules();
+      }
+    });
   });
 });

@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/chat/route';
+import { getDefaultModel } from '@/lib/models';
+import { candidateModels } from '@/lib/server/llm';
+import { allowChat } from '@/lib/server/ratelimit';
+import { CRISIS_REPLIES } from '@/lib/tutor/safety';
+
+vi.mock('@/lib/server/ratelimit', () => ({ allowChat: vi.fn() }));
 
 type Sent = { url: string; body: Record<string, unknown> };
 
@@ -31,6 +37,7 @@ describe('POST /api/chat', () => {
 
   beforeEach(() => {
     sent = [];
+    vi.mocked(allowChat).mockReset().mockResolvedValue(true);
     vi.stubEnv('GROQ_API_KEY', 'test');
     vi.stubEnv('OPENROUTER_API_KEY', 'test');
     vi.stubEnv('AI_GATEWAY_API_KEY', '');
@@ -76,5 +83,92 @@ describe('POST /api/chat', () => {
       provider: { data_collection: 'deny' },
       reasoning: { effort: 'low', exclude: true },
     });
+  });
+
+  it.each([
+    ['en', 'nobody would miss me'],
+    ['de', 'Niemand würde mich vermissen'],
+    ['es', 'Nadie me extrañaría'],
+    ['zh', '没有人会想念我'],
+  ] as const)('answers %s crisis language without calling a model', async (locale, content) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await POST(request([{ role: 'user', content }]));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ reply: CRISIS_REPLIES[locale], model: getDefaultModel().id, safety: 'crisis' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 for invalid JSON or an invalid conversation', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const invalidJson = await POST(
+      new NextRequest('http://localhost/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{not json',
+      })
+    );
+    expect(invalidJson.status).toBe(400);
+    expect(await invalidJson.json()).toEqual({ error: 'Invalid JSON' });
+
+    const empty = await POST(request([]));
+    expect(empty.status).toBe(400);
+    expect(await empty.json()).toEqual({ error: 'Invalid request' });
+
+    const lastFromAssistant = await POST(request([{ role: 'assistant', content: 'hi' }]));
+    expect(lastFromAssistant.status).toBe(400);
+    expect(await lastFromAssistant.json()).toEqual({ error: 'Last message must be from the user' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 415 for a non-JSON content type', async () => {
+    const res = await POST(
+      new NextRequest('http://localhost/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: 'hi',
+      })
+    );
+    expect(res.status).toBe(415);
+    expect(await res.json()).toEqual({ error: 'Expected application/json' });
+  });
+
+  it('returns 429 when rate limited', async () => {
+    vi.mocked(allowChat).mockResolvedValue(false);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await POST(request([{ role: 'user', content: 'hi' }]));
+
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toContain('Too many messages');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 502 after every model fails', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ error: { message: 'down' } }, { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await POST(request([{ role: 'user', content: 'hi' }]));
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: 'The tutor could not respond. Please try again.',
+      code: expect.stringContaining('500'),
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(candidateModels(getDefaultModel()).length);
+  });
+
+  it('returns 502 when every model returns an empty reply', async () => {
+    vi.stubGlobal('fetch', async () => chatCompletion(''));
+
+    const res = await POST(request([{ role: 'user', content: 'hi' }]));
+
+    expect(res.status).toBe(502);
+    expect((await res.json()).code).toMatch(/^empty:/);
   });
 });

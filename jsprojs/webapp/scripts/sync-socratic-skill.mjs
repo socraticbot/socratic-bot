@@ -21,6 +21,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { listSkillSourceFiles, zipIntegrityProblems } from './skill-zip.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEBAPP_ROOT = resolve(__dirname, '..');
@@ -157,18 +158,12 @@ function writeZip(outPath) {
   const staging = mkdtempSync(join(tmpdir(), 'socratic-skill-'));
   const stagedSkill = join(staging, 'socratic-skill');
   try {
-    mkdirSync(stagedSkill, { recursive: true });
-    // Copy skill contents except exports/ (zip is the export itself).
-    execFileSync(
-      'bash',
-      [
-        '-lc',
-        `cp -R ${JSON.stringify(join(SKILL_DIR, 'SKILL.md'))} ${JSON.stringify(stagedSkill)}/ && ` +
-          `cp -R ${JSON.stringify(join(SKILL_DIR, 'LICENSE.txt'))} ${JSON.stringify(stagedSkill)}/ && ` +
-          `cp -R ${JSON.stringify(join(SKILL_DIR, 'references'))} ${JSON.stringify(stagedSkill)}/`,
-      ],
-      { stdio: 'pipe' },
-    );
+    // Copy skill contents except exports/ and evals/.
+    for (const file of listSkillSourceFiles(SKILL_DIR)) {
+      const target = join(stagedSkill, file);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(SKILL_DIR, file), target);
+    }
     const zipPath = resolve(outPath);
     if (existsSync(zipPath)) rmSync(zipPath);
     execFileSync('zip', ['-qr', zipPath, 'socratic-skill'], {
@@ -228,6 +223,10 @@ function exportMatches() {
     const a = sha256(readFileSync(zipExport));
     const b = sha256(readFileSync(zipPublic));
     if (a !== b) mismatches.push('zip hash mismatch between exports/ and public/skill/');
+  }
+  // Both copies can be identically stale, so compare contents with the sources.
+  for (const zip of [zipExport, zipPublic]) {
+    if (existsSync(zip)) mismatches.push(...zipIntegrityProblems(zip, SKILL_DIR));
   }
   return mismatches;
 }
