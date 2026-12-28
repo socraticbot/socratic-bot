@@ -72,6 +72,14 @@ export default function Navbar() {
               Slack
             </Link>
             <Link
+              href="/skill"
+              className={`text-xs sm:text-sm whitespace-nowrap ${
+                pathname === '/skill' ? 'text-black font-medium' : 'text-gray-600 hover:text-black'
+              } transition-colors`}
+            >
+              Skill
+            </Link>
+            <Link
               href="/chat"
               className={`text-xs sm:text-sm whitespace-nowrap ${
                 pathname === '/chat' ? 'text-black font-medium' : 'text-gray-600 hover:text-black'

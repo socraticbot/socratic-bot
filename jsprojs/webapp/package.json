@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "check:models": "node scripts/check-models.mjs"
+    "check:models": "node scripts/check-models.mjs",
+    "sync:socratic-skill": "node scripts/sync-socratic-skill.mjs --write",
+    "check:socratic-skill": "node scripts/sync-socratic-skill.mjs --check"
   },
   "dependencies": {
     "@ai-sdk/groq": "^3.0.86",
