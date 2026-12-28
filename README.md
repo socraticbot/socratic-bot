@@ -14,9 +14,30 @@ Socratic Bot is a free, open-source critical-thinking tutor. Its goal is to help
 - **Bias of the day**: a spot-the-bias card with instant feedback and a "Try this" thinking tool. Every 7th day reviews an earlier bias.
 - **Play** ([socratic.bot/play](https://www.socratic.bot/play)): a swipe-to-zoom feed of short lessons on thinking clearly.
 - **Slack** ([socratic.bot/slack](https://www.socratic.bot/slack)): mention the bot in a channel or DM; each workspace uses its own Grok API key.
+- **Agent Skill** ([socratic.bot/skill](https://www.socratic.bot/skill)): portable `socratic-skill` for Claude Code, Cursor, Codex, Claude.ai, ChatGPT, or any LLM.
 - **Private by default**: only models whose providers don't train on prompts, no conversation text stored or logged, and a crisis check that runs before any model call.
 
 <img width="972" height="727" alt="Socratic Bot chat" src="https://github.com/user-attachments/assets/ae256080-0d65-4d6b-aa4c-a59b248a0cd8" />
+
+## socratic-skill
+
+Portable [Agent Skill](https://agentskills.io/specification) with the same core tutor rules as the live site (safety first, one question at a time, MIT, no conversation storage). Setup page: **[socratic.bot/skill](https://www.socratic.bot/skill)**.
+
+```bash
+npx skills add socraticbot/socratic-bot --skill socratic-skill
+```
+
+**Five modes** (default = Everyday Socratic Tutor; ask to switch):
+
+1. Everyday Socratic Tutor
+2. Steelman Arena
+3. Pre-mortem
+4. Bias Spotter (your own reasoning only)
+5. Scout Check
+
+**Strictness** (default = **Stuck Valve**): stay Socratic while you reason; if you sincerely try and remain stuck, or ask for a hint, you get a brief nudge and a question back. Say `strict mode` for questions only until you explicitly exit.
+
+Also available as downloads from `/skill`: Claude.ai zip, ChatGPT custom instructions, and a plain system prompt. Source of truth: [`skills/socratic-skill/`](skills/socratic-skill), kept in sync with `jsprojs/webapp/lib/tutor/prompt.ts` and `safety.ts` via `npm run check:socratic-skill`.
 
 ## Guides
 
@@ -42,7 +63,8 @@ Streaks and the leaderboard also need Upstash Redis and `NEYNAR_API_KEY`. Withou
 
 | Path | What it is |
 | --- | --- |
-| `jsprojs/webapp` | The live site: chat, bias of the day, Play, Slack, tutor API |
+| `jsprojs/webapp` | The live site: chat, bias of the day, Play, Slack, Skill, tutor API |
+| `skills/socratic-skill` | Portable Agent Skill (`SKILL.md` + references + exports) |
 | `pylibs/zoo` | The original depth-first Socratic workflows (dfs_v1, dfs_v2) and prompts |
 | `pylibs/chat` | The 2024 chat framework that `pylibs/zoo` uses |
 | `docs` | Guides |
