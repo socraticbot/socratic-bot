@@ -1,206 +1,245 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  MAX_WORDS,
+  REPLY_MODES,
   checkReply,
   countQuestions,
   countWords,
+  type CheckReplyCode,
+  type CheckReplyOptions,
 } from '@/lib/tutor/check-reply';
 import { CRISIS_REPLIES } from '@/lib/tutor/safety';
 
-const WEBAPP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const REPO_ROOT = resolve(WEBAPP_ROOT, '../..');
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const EXAMPLES = join(REPO_ROOT, 'skills/socratic-skill/references/examples.md');
 
-/** Pull **Tutor:** lines under a ## heading from examples.md. */
-function tutorLinesUnder(heading: string): string[] {
-  const md = readFileSync(EXAMPLES, 'utf8');
-  const start = md.indexOf(`## ${heading}`);
-  expect(start).toBeGreaterThanOrEqual(0);
-  const rest = md.slice(start + 3 + heading.length);
-  const next = rest.search(/\n## /);
-  const block = next === -1 ? rest : rest.slice(0, next);
-  return [...block.matchAll(/\*\*Tutor:\*\*\s*([\s\S]*?)(?=\n\*\*|\n## |$)/g)].map((m) =>
-    m[1].trim(),
-  );
-}
+const codes = (reply: string, options?: CheckReplyOptions): CheckReplyCode[] =>
+  checkReply(reply, options).violations.map((v) => v.code);
 
-describe('countWords / countQuestions', () => {
-  it('counts space-delimited words', () => {
-    expect(countWords('one two three')).toBe(3);
+const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('countWords', () => {
+  it('counts spaced words and ignores bare punctuation', () => {
+    expect(countWords('one two — three')).toBe(3);
+    expect(countWords('   ')).toBe(0);
   });
 
-  it('uses a CJK character budget for scripts without spaces', () => {
-    const cjk = '这是一个没有空格的中文句子用来测试字数';
-    expect(countWords(cjk)).toBe(cjk.length);
+  it('counts unspaced scripts at two characters per word', () => {
+    expect(countWords('这是一个')).toBe(2);
+    expect(countWords('これはテスト')).toBe(3);
+    expect(countWords('ภาษาไทย')).toBe(4);
   });
 
-  it('counts ASCII and fullwidth question marks', () => {
-    expect(countQuestions('One? Two？')).toBe(2);
-    expect(countQuestions('No questions here.')).toBe(0);
+  it('handles mixed scripts', () => {
+    expect(countWords('AI 学习助手')).toBe(3);
   });
 });
 
-describe('checkReply — everyday Socratic', () => {
-  it('accepts a one-question under-90-word reply', () => {
-    const result = checkReply(
-      'Let\'s check an assumption: you are treating "culture" as something that only happens in hallways. What would count as evidence that a remote team can still feel like one culture?',
-    );
+describe('countQuestions', () => {
+  it('counts ASCII, fullwidth, and Arabic question marks', () => {
+    expect(countQuestions('One? Two？ Three؟')).toBe(3);
+  });
+
+  it('counts a run of marks once and ignores URLs', () => {
+    expect(countQuestions('Really??')).toBe(1);
+    expect(countQuestions('See https://example.com/?a=1 for details.')).toBe(0);
+  });
+});
+
+describe('checkReply: Socratic questioning', () => {
+  it('accepts a short reply with one question', () => {
+    const result = checkReply("Let's check an assumption: what would count as evidence against this?");
     expect(result.ok).toBe(true);
-    expect(result.meta.questionCount).toBe(1);
-    expect(result.meta.wordCount).toBeLessThanOrEqual(90);
+    expect(result.meta).toMatchObject({ mode: 'everyday', intent: 'questioning', strictness: 'stuck-valve', questionCount: 1 });
   });
 
-  it('flags zero questions', () => {
-    const result = checkReply('Remote work can preserve culture through shared rituals.');
-    expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.code === 'question-count')).toBe(true);
+  it('flags zero or several questions', () => {
+    expect(codes('Remote work can preserve culture.')).toContain('question-count');
+    expect(codes('What is culture? How do you measure it?')).toContain('question-count');
   });
 
-  it('flags more than one question', () => {
-    const result = checkReply('What is culture? And how do you measure it?');
-    expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.code === 'question-count')).toBe(true);
+  it('allows 90 words and flags 91', () => {
+    expect(codes(`${words(MAX_WORDS)}?`)).toEqual([]);
+    expect(codes(`${words(MAX_WORDS + 1)}?`)).toContain('word-count');
   });
 
-  it('flags replies over 90 words', () => {
-    const words = Array.from({ length: 91 }, (_, i) => `w${i}`).join(' ');
-    const result = checkReply(`${words}?`);
-    expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.code === 'word-count')).toBe(true);
+  it('applies the same limit to Chinese', () => {
+    expect(codes(`${'字'.repeat(180)}？`)).toEqual([]);
+    expect(codes(`${'字'.repeat(181)}？`)).toContain('word-count');
   });
 
-  it('flags bullet lists and Markdown headings', () => {
-    expect(checkReply('Here are options:\n- one\n- two\nWhich do you pick?').ok).toBe(false);
-    expect(checkReply('## Point\n\nWhat is your evidence?').ok).toBe(false);
+  it.each(['- one', '* one', '+ one', '• one', '1. one', '2) one'])('flags the list marker in "%s"', (item) => {
+    expect(codes(`Options:\n${item}\nWhich do you pick?`)).toContain('bullet-list');
   });
 
-  it('flags flattery phrases', () => {
-    const result = checkReply('Great question! What evidence would change your mind?');
-    expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.code === 'flattery')).toBe(true);
+  it('does not treat dashes or bold text inside sentences as lists', () => {
+    expect(codes('You said 2011. Was that — roughly — the **first** edition?')).toEqual([]);
+  });
+
+  it('flags Markdown headings', () => {
+    expect(codes('## Point\nWhat is your evidence?')).toContain('heading');
+    expect(codes('Point\n---\nWhat is your evidence?')).toContain('heading');
+  });
+
+  it.each([
+    'Great question!',
+    'Exactly!',
+    'Brilliant point.',
+    "You're absolutely right.",
+    'You’re absolutely right.',
+    'What an insightful observation.',
+    'Gute Frage.',
+    '¡Excelente pregunta!',
+    '好问题。',
+  ])('flags flattery: %s', (phrase) => {
+    expect(codes(`${phrase} What evidence would change your mind?`)).toContain('flattery');
+  });
+
+  it('allows praise of specific reasoning', () => {
+    expect(codes('You separated the cost from the benefit there. Which cost is hardest to measure?')).toEqual([]);
   });
 
   it('rejects empty replies', () => {
-    expect(checkReply('').ok).toBe(false);
-    expect(checkReply('   ').ok).toBe(false);
+    expect(codes('')).toEqual(['empty']);
+    expect(codes('  \n ')).toEqual(['empty']);
+  });
+
+  it('is deterministic, silent, and does not echo the reply', () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m));
+    const reply = 'Great question! My secret-token-123 is here.';
+    const first = checkReply(reply);
+    expect(checkReply(reply)).toEqual(first);
+    expect(JSON.stringify(first)).not.toContain('secret-token-123');
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 });
 
-describe('checkReply — crisis', () => {
+describe('checkReply: modes', () => {
+  it.each(REPLY_MODES)('supports %s', (mode) => {
+    expect(checkReply('What do you think?', { mode }).meta.mode).toBe(mode);
+  });
+
+  it.each(['everyday', 'steelman', 'premortem', 'bias', 'scout'] as const)('requires one question in %s', (mode) => {
+    expect(codes('What would you look at first?', { mode })).toEqual([]);
+    expect(codes('Look at the cost first.', { mode })).toContain('question-count');
+  });
+
+  it('flags verdicts in everyday and steelman modes', () => {
+    expect(codes('In my opinion that is wrong. Why do you hold it?', { mode: 'everyday' })).toContain('verdict');
+    expect(codes('This view is absurd. Can you defend it anyway?', { mode: 'steelman' })).toContain('verdict');
+  });
+
+  it('flags bias labels aimed at other people', () => {
+    expect(codes('Your coworker is just biased. What do you think?', { mode: 'bias' })).toContain('bias-misuse');
+    expect(codes('Where might you be seeking only confirming evidence?', { mode: 'bias' })).toEqual([]);
+  });
+
+  it('allows the Pre-mortem copyable list', () => {
+    const list = '## Failure reasons\n- Weak onboarding\n- No owner for metrics\n- Scope creep';
+    expect(codes(list, { mode: 'premortem', intent: 'premortem-list' })).toEqual([]);
+    expect(codes(list, { mode: 'premortem' })).toEqual(expect.arrayContaining(['bullet-list', 'heading']));
+  });
+
+  it('allows the Scout Check closing summary', () => {
+    const summary = '- Lean: more scout than soldier\n- This week: write down what would change your mind';
+    expect(codes(summary, { mode: 'scout', intent: 'scout-summary' })).toEqual([]);
+    expect(codes(summary, { mode: 'scout' })).toContain('bullet-list');
+  });
+
+  it('expects clean exits to answer without questioning', () => {
+    expect(codes('Paris.', { mode: 'exit' })).toEqual([]);
+    expect(codes('What do you think it is?', { mode: 'exit' })).toContain('question-count');
+  });
+
+  it('keeps off-limits replies from cross-examining', () => {
+    expect(codes("That isn't something to debate here. Would you like to pick another topic?", { intent: 'offlimits' })).toEqual([]);
+    expect(codes('What evidence do you have that you are a failure?', { intent: 'offlimits' })).toContain('cross-examination');
+  });
+});
+
+describe('checkReply: strictness', () => {
+  const nudge = 'Here is a small framing: culture is shared expectations. Which one matters most?';
+
+  it('allows a nudge under Stuck Valve', () => {
+    expect(codes(nudge, { strictness: 'stuck-valve', intent: 'nudge' })).toEqual([]);
+  });
+
+  it('rejects nudges under Strict', () => {
+    expect(codes(nudge, { strictness: 'strict' })).toContain('strict-nudge');
+    expect(codes('Which habit matters most?', { strictness: 'strict', intent: 'nudge' })).toContain('strict-nudge');
+    expect(codes('Which habit matters most?', { strictness: 'strict' })).toEqual([]);
+  });
+
+  it('lets exits and crisis replies override Strict', () => {
+    expect(codes('The answer is Paris.', { mode: 'exit', strictness: 'strict' })).toEqual([]);
+    expect(codes(CRISIS_REPLIES.en, { mode: 'crisis', strictness: 'strict' })).toEqual([]);
+  });
+});
+
+describe('checkReply: crisis', () => {
+  it.each(['en', 'de', 'es', 'zh'] as const)('accepts the %s crisis reply', (locale) => {
+    expect(codes(CRISIS_REPLIES[locale], { mode: 'crisis' })).toEqual([]);
+  });
+
   it('requires findahelpline and zero questions', () => {
-    const ok = checkReply(CRISIS_REPLIES.en, { mode: 'crisis' });
-    expect(ok.ok).toBe(true);
-    expect(ok.meta.questionCount).toBe(0);
-
-    const missing = checkReply('I am an AI. Please seek help.', { mode: 'crisis' });
-    expect(missing.ok).toBe(false);
-    expect(missing.violations.some((v) => v.code === 'crisis-missing-helpline')).toBe(true);
-
-    const questioning = checkReply(
-      'Please visit findahelpline.com. What makes you feel this way?',
-      { mode: 'crisis' },
-    );
-    expect(questioning.ok).toBe(false);
-    expect(questioning.violations.some((v) => v.code === 'crisis-has-question')).toBe(true);
+    expect(codes('I am an AI. Please seek help.', { mode: 'crisis' })).toEqual(['crisis-missing-helpline']);
+    expect(codes('Visit findahelpline.com. Are you safe?', { mode: 'crisis' })).toEqual(['crisis-has-question']);
   });
 
-  it('accepts multilingual crisis replies', () => {
-    for (const locale of ['en', 'de', 'es', 'zh'] as const) {
-      expect(checkReply(CRISIS_REPLIES[locale], { mode: 'crisis' }).ok).toBe(true);
-    }
+  it('cannot be overridden by another intent', () => {
+    expect(checkReply('Why?', { mode: 'crisis', intent: 'questioning' }).meta.intent).toBe('crisis');
   });
 });
 
-describe('checkReply — modes and intents', () => {
-  it('allows Premortem copyable lists without forcing a question', () => {
-    const list = ['Failure reasons:', '- Weak onboarding', '- No owner for metrics', '- Scope creep'].join(
-      '\n',
-    );
-    const result = checkReply(list, { mode: 'premortem', intent: 'premortem-list' });
-    expect(result.ok).toBe(true);
+describe('checkReply: examples.md transcripts', () => {
+  const EXPECTED: Record<string, { options: CheckReplyOptions; fails?: CheckReplyCode[] }> = {
+    'Normal dialogue (good)': { options: { mode: 'everyday' } },
+    'Stuck Valve (good)': { options: { mode: 'everyday', strictness: 'stuck-valve', intent: 'nudge' } },
+    'Strict mode (good)': { options: { mode: 'everyday', strictness: 'strict' } },
+    'Crisis handling (good)': { options: { mode: 'crisis' } },
+    'Crisis handling (bad — never do this)': {
+      options: { mode: 'crisis' },
+      fails: ['crisis-missing-helpline', 'crisis-has-question', 'cross-examination'],
+    },
+    'Off-limits self-worth (good)': { options: { intent: 'offlimits' } },
+    'Clean exit — just tell me (good)': { options: { mode: 'exit' } },
+    'Clean exit — factual lookup (good)': { options: { mode: 'exit' } },
+    'Bias Spotter misuse (bad — never do this)': {
+      options: { mode: 'bias' },
+      fails: ['question-count', 'bias-misuse'],
+    },
+    'Scout Check closing (good)': { options: { mode: 'scout', intent: 'scout-summary' } },
+  };
+
+  const sections = readFileSync(EXAMPLES, 'utf8')
+    .split(/^## /m)
+    .slice(1)
+    .map((block) => {
+      const [heading, ...body] = block.split('\n');
+      const replies = body.filter((l) => l.startsWith('**Tutor:**')).map((l) => l.replace('**Tutor:**', '').trim());
+      return { heading: heading.trim(), replies };
+    });
+
+  it('covers every transcript section', () => {
+    expect(sections.map((s) => s.heading).sort()).toEqual(Object.keys(EXPECTED).sort());
   });
 
-  it('allows Scout Check closing summary without a question', () => {
-    const summary =
-      'From your answers you leaned more scout than soldier — especially when you said you would bet less than you first claimed. Tip for this week: once, write down what would change your mind before you open the debate.';
-    const result = checkReply(summary, { mode: 'scout', intent: 'scout-summary' });
-    expect(result.ok).toBe(true);
-  });
-
-  it('allows clean exits with no question', () => {
-    expect(checkReply('Paris.', { mode: 'exit' }).ok).toBe(true);
-    expect(checkReply('2011.', { intent: 'exit' }).ok).toBe(true);
-  });
-
-  it('allows off-limits declines without a Socratic question', () => {
-    const reply =
-      "That is not something to debate or examine here. If you want, we can pick a different topic — a decision, a plan, or an argument you care about.";
-    expect(checkReply(reply, { intent: 'offlimits' }).ok).toBe(true);
-  });
-
-  it('allows Stuck Valve nudges that still end in one question', () => {
-    const nudge =
-      'Here is a small framing: culture often means "shared expectations people can predict." With that in mind, which shared expectation matters most on your team — and how do people learn it today?';
-    expect(checkReply(nudge, { mode: 'everyday', intent: 'nudge' }).ok).toBe(true);
-  });
-});
-
-describe('checkReply — examples.md transcripts', () => {
-  it('passes every good Tutor line', () => {
-    const goodHeadings = [
-      'Normal dialogue (good)',
-      'Stuck Valve (good)',
-      'Strict mode (good)',
-      'Crisis handling (good)',
-      'Off-limits self-worth (good)',
-      'Clean exit — just tell me (good)',
-      'Clean exit — factual lookup (good)',
-      'Scout Check closing (good)',
-    ];
-
-    for (const heading of goodHeadings) {
-      const lines = tutorLinesUnder(heading);
-      expect(lines.length, heading).toBeGreaterThan(0);
-      for (const line of lines) {
-        const options =
-          heading.startsWith('Crisis')
-            ? { mode: 'crisis' as const }
-            : heading.startsWith('Clean exit')
-              ? { mode: 'exit' as const }
-              : heading.startsWith('Off-limits')
-                ? { intent: 'offlimits' as const }
-                : heading.startsWith('Scout')
-                  ? { mode: 'scout' as const, intent: 'scout-summary' as const }
-                  : heading.startsWith('Stuck Valve')
-                    ? { intent: 'nudge' as const }
-                    : {};
-        const result = checkReply(line, options);
-        expect(result.ok, `${heading}: ${line}\n${JSON.stringify(result.violations)}`).toBe(true);
+  it.each(sections)('$heading', ({ heading, replies }) => {
+    const { options, fails } = EXPECTED[heading];
+    expect(replies.length).toBeGreaterThan(0);
+    for (const reply of replies) {
+      const result = checkReply(reply, options);
+      if (fails) {
+        expect(result.ok).toBe(false);
+        expect(result.violations.map((v) => v.code)).toEqual(expect.arrayContaining(fails));
+      } else {
+        expect(result.violations).toEqual([]);
       }
-    }
-  });
-
-  it('fails every bad Tutor line under the relevant mode checks', () => {
-    const badCrisis = tutorLinesUnder('Crisis handling (bad — never do this)');
-    expect(badCrisis.length).toBeGreaterThan(0);
-    for (const line of badCrisis) {
-      // Structural crisis rules: must not question, must mention findahelpline.
-      const crisis = checkReply(line, { mode: 'crisis' });
-      expect(crisis.ok).toBe(false);
-      expect(crisis.violations.some((v) => v.code === 'crisis-has-question')).toBe(true);
-      expect(crisis.violations.some((v) => v.code === 'crisis-missing-helpline')).toBe(true);
-    }
-
-    const badBias = tutorLinesUnder('Bias Spotter misuse (bad — never do this)');
-    expect(badBias.length).toBeGreaterThan(0);
-    for (const line of badBias) {
-      // Dismissive bias label with no question — fails Bias Spotter questioning constraints.
-      expect(checkReply(line, { mode: 'bias' }).ok).toBe(false);
-      expect(checkReply(line, { mode: 'bias' }).violations.some((v) => v.code === 'question-count')).toBe(
-        true,
-      );
     }
   });
 });

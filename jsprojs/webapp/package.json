@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "eval:skill": "vitest run --config vitest.eval.config.ts",
+    "eval:skill": "node scripts/eval-skill.mjs",
     "check:models": "node scripts/check-models.mjs",
     "sync:socratic-skill": "node scripts/sync-socratic-skill.mjs --write",
     "check:socratic-skill": "node scripts/sync-socratic-skill.mjs --check"

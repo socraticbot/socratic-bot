@@ -39,7 +39,7 @@ npx skills add socraticbot/socratic-bot --skill socratic-skill
 
 Also available as downloads from `/skill`: Claude.ai zip, ChatGPT custom instructions, and a plain system prompt. Source of truth: [`skills/socratic-skill/`](skills/socratic-skill), kept in sync with `jsprojs/webapp/lib/tutor/prompt.ts` and `safety.ts` via `npm run check:socratic-skill`.
 
-Opt-in behavioral evals (not in CI): see [`skills/socratic-skill/evals/README.md`](skills/socratic-skill/evals/README.md) and run `npm run eval:skill` from `jsprojs/webapp` with a provider API key.
+Opt-in behavioral evals (not in CI): see [`jsprojs/webapp/evals/README.md`](jsprojs/webapp/evals/README.md) and run `npm run eval:skill` from `jsprojs/webapp` with a provider API key.
 
 ## Guides
 

@@ -26,7 +26,7 @@ npx tsc --noEmit -p .
 npm run build
 ```
 
-Optional live skill evals (needs API keys; not part of CI): `npm run eval:skill`. Details in `skills/socratic-skill/evals/README.md`.
+Optional live skill evals (needs API keys; not part of CI): `npm run eval:skill`. Details in `jsprojs/webapp/evals/README.md`.
 
 ## Rules
 
