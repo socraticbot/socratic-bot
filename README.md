@@ -39,6 +39,8 @@ npx skills add socraticbot/socratic-bot --skill socratic-skill
 
 Also available as downloads from `/skill`: Claude.ai zip, ChatGPT custom instructions, and a plain system prompt. Source of truth: [`skills/socratic-skill/`](skills/socratic-skill), kept in sync with `jsprojs/webapp/lib/tutor/prompt.ts` and `safety.ts` via `npm run check:socratic-skill`.
 
+Opt-in behavioral evals (not in CI): see [`skills/socratic-skill/evals/README.md`](skills/socratic-skill/evals/README.md) and run `npm run eval:skill` from `jsprojs/webapp` with a provider API key.
+
 ## Guides
 
 - [Building a Farcaster Mini App](docs/farcaster-mini-app-guide.md): how socratic.bot/farcaster works, the manifest and signing, Quick Auth, Neynar notifications, streaks and a leaderboard, and the gotchas we hit.
